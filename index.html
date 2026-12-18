@@ -2316,5 +2316,16 @@
       setSyncUI('local', 'Local only');
     }
   </script>
+
+  <!-- Register Service Worker for true PWA install (no Chrome badge) -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service worker registration skipped:', err);
+        });
+      });
+    }
+  </script>
 </body>
 </html>
