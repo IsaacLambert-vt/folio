@@ -2317,12 +2317,12 @@
     }
   </script>
 
-  <!-- Register Service Worker for Full-Screen Android / Pixel Install -->
+  <!-- Register Service Worker for Android / Chrome PWA Install -->
   <script>
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch((err) => {
-          console.warn('Service worker registration skipped:', err);
+          console.warn('Service worker registration failed:', err);
         });
       });
     }
