@@ -8,6 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Folio" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="https://placehold.co/192x192/231C18/FAF6F0.png?text=Folio" />
+  <link rel="apple-touch-icon" sizes="192x192" href="https://placehold.co/192x192/231C18/FAF6F0.png?text=Folio" />
   <title>Folio — Personal Reading Companion</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -2278,8 +2280,8 @@
       if (!user) {
         setSyncUI('local', 'Local only');
       } else {
-        // Strict private user path (Rule 1)
-        const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'folio', 'state');
+        // Shared household/personal library path so Pixel & laptop sync together
+        const docRef = doc(db, 'artifacts', appId, 'shared', 'folio_state');
 
         let isApplyingRemote = false;
         window.__folioPushToCloud = async function (payload) {
@@ -2302,6 +2304,7 @@
               isApplyingRemote = true;
               window.__folioApplyRemoteState(snap.data());
               isApplyingRemote = false;
+              switchTab(activeTab);
             }
             setSyncUI('synced', 'Synced');
           },
