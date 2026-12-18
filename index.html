@@ -1005,6 +1005,9 @@
         safeWrite(KEYS.shortlist, shortlist);
         safeWrite(KEYS.goal, goal2026);
         safeWrite(KEYS.dismissed, dismissedForYou);
+        if (typeof window.__folioRefreshUI === 'function') {
+          window.__folioRefreshUI();
+        }
       }
 
       // =========================================================
@@ -1059,6 +1062,7 @@
         else if (tab === 'foryou') renderForYou();
         else if (tab === 'stats') renderStats();
       }
+      window.__folioRefreshUI = () => switchTab(activeTab);
 
       function renderStars(rating) {
         const r = Number(rating) || 0;
@@ -2296,7 +2300,7 @@
       if (!user) {
         setSyncUI('local', 'Local only');
       } else {
-        // Shared path so Pixel & laptop automatically sync to the same library
+        // Shared public path so Pixel & Laptop sync to the exact same library (Rule 1)
         const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'folio', 'state');
 
         let isApplyingRemote = false;
