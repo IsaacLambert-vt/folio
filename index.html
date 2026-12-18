@@ -897,35 +897,51 @@
 
       function detectCategory(title, author, subjects = []) {
         const text = `${title} ${author} ${(subjects || []).join(' ')}`.toLowerCase();
-        if (/steve jobs|elon musk|bezos|franklin|einstein|isaacson|da vinci|rockefeller|biography|memoir|shoe dog/.test(text)) {
+        // Biography & Memoir
+        if (/steve jobs|elon musk|bezos|franklin|einstein|isaacson|da vinci|rockefeller|shoe dog|biography|autobiography|memoir|biographies|life of /.test(text)) {
           let sub = 'Biography';
-          if (/jobs|musk|bezos|rockefeller|shoe dog|business|nike|apple|tesla/.test(text)) sub = 'Business & Tech';
-          else if (/einstein|science|physics|universe/.test(text)) sub = 'Science & Tech';
-          else if (/franklin|lincoln|rivals|history/.test(text)) sub = 'History';
-          else if (/soccer|sports|pitch/.test(text)) sub = 'Sports & Culture';
+          if (/jobs|musk|bezos|rockefeller|shoe dog|business|nike|apple|tesla|entrepreneur/.test(text)) sub = 'Business & Tech';
+          else if (/einstein|science|physics|universe|da vinci|inventor/.test(text)) sub = 'Science & Tech';
+          else if (/franklin|lincoln|rivals|history|president|founding/.test(text)) sub = 'History';
+          else if (/soccer|sports|pitch|athlete|football/.test(text)) sub = 'Sports & Culture';
           return { main: 'Biography', sub };
         }
-        if (/world war|wwii|beevor|band of brothers|splendid and the vile|history|century|empire|rome/.test(text)) {
-          return { main: 'History', sub: /war|wwii|beevor|military|battle|brothers/.test(text) ? 'Military' : 'General History' };
+        // Science & Tech
+        if (/chip war|bad blood|innovators|semiconductor|artificial intelligence|\bai\b|computer science|software|engineering|physics|chemistry|biology|astronomy|cosmology|neuroscience|quantum|technology|science\b/.test(text)) {
+          let sub = 'Science & Tech';
+          if (/chip war|bad blood|innovators|business|startup|silicon valley|tech/.test(text)) sub = 'Business & Tech';
+          else if (/physics|astronomy|cosmology|quantum|space/.test(text)) sub = 'Physics & Space';
+          return { main: 'Science & Tech', sub };
         }
-        if (/jaws|jurassic|jackal|thriller|novel|fiction|tolkien|return of the king|fantasy|hail mary|sci-fi|sphere|rogue male/.test(text)) {
-          let sub = 'General';
-          if (/jurassic|sphere|hail mary|sci-fi|science fiction/.test(text)) sub = 'Sci-Fi Thriller';
-          else if (/jaws|jackal|thriller|suspense|manhunt/.test(text)) sub = 'Thriller';
-          else if (/tolkien|fantasy|ring/.test(text)) sub = 'Fantasy';
-          return { main: 'Fiction', sub };
-        }
-        if (/habits|productivity|self-help|mindset|atomic/.test(text)) {
+        // Self-Help & Productivity
+        if (/atomic habits|habits|productivity|self-help|self help|mindset|personal development|psychology of money|stoicism|discipline|leadership|communication skills/.test(text)) {
           return { main: 'Self-Help', sub: 'Productivity' };
         }
-        if (/soccer|barcelona|pyramid|moneyball|thugs|sports|analytics|football|la liga/.test(text)) {
+        // History
+        if (/world war|wwii|ww2|beevor|band of brothers|splendid and the vile|history|historical|century|empire|rome|roman|greece|ancient|civil war|cold war|revolution|medieval|military history/.test(text)) {
+          return { main: 'History', sub: /war|wwii|ww2|beevor|military|battle|brothers|army|navy/.test(text) ? 'Military' : 'General History' };
+        }
+        // Fiction (including Sci-Fi, Fantasy, Thriller, Mystery, Horror, Classics)
+        if (/jaws|jurassic|jackal|thriller|mystery|suspense|crime fiction|detective|novel|fiction|tolkien|return of the king|lord of the rings|hobbit|fantasy|hail mary|andy weir|sci-fi|science fiction|sphere|rogue male|horror|romance|literary fiction|dystopian|classic/.test(text)) {
+          let sub = 'General';
+          if (/jurassic|sphere|hail mary|sci-fi|science fiction|dystopian|cyberpunk/.test(text)) sub = 'Sci-Fi Thriller';
+          else if (/jaws|jackal|thriller|suspense|mystery|detective|crime|espionage|manhunt/.test(text)) sub = 'Thriller';
+          else if (/tolkien|fantasy|ring|magic|dragon/.test(text)) sub = 'Fantasy';
+          else if (/horror|ghost|vampire|stephen king/.test(text)) sub = 'Horror';
+          return { main: 'Fiction', sub };
+        }
+        // Nonfiction (Sports, Business, Economics, Culture)
+        if (/soccer|barcelona|pyramid|moneyball|thugs|sports|analytics|football|la liga|baseball|basketball|olympics/.test(text)) {
           let sub = 'Sports & Culture';
           if (/barcelona|pyramid|tactics/.test(text)) sub = 'Soccer & Tactics';
-          else if (/moneyball|soccernomics|analytics/.test(text)) sub = 'Sports Analytics';
+          else if (/moneyball|soccernomics|analytics|statistics/.test(text)) sub = 'Sports Analytics';
           return { main: 'Nonfiction', sub };
         }
-        if (/chip war|bad blood|innovators|tech|technology|science|physics/.test(text)) {
-          return { main: 'Nonfiction', sub: 'Business & Tech' };
+        if (/business|economics|finance|investing|management|corporate|nonfiction|non-fiction|journalism|politics|sociology|culture|true crime/.test(text)) {
+          let sub = 'General';
+          if (/business|economics|finance|investing|management|corporate/.test(text)) sub = 'Business & Tech';
+          else if (/true crime/.test(text)) sub = 'True Crime';
+          return { main: 'Nonfiction', sub };
         }
         return null;
       }
@@ -1601,7 +1617,7 @@
             if (spinnerEl) spinnerEl.classList.remove('hidden');
             if (statusEl) statusEl.textContent = 'Searching...';
             try {
-              const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6`);
+              const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6&fields=title,author_name,first_publish_year,number_of_pages_median,subject`);
               const data = await res.json();
               const docs = Array.isArray(data.docs) ? data.docs : [];
               const mapped = docs.map(d => {
@@ -2280,8 +2296,8 @@
       if (!user) {
         setSyncUI('local', 'Local only');
       } else {
-        // Shared household/personal library path so Pixel & laptop sync together
-        const docRef = doc(db, 'artifacts', appId, 'shared', 'folio_state');
+        // Shared path so Pixel & laptop automatically sync to the same library
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'folio', 'state');
 
         let isApplyingRemote = false;
         window.__folioPushToCloud = async function (payload) {
