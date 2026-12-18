@@ -2317,9 +2317,9 @@
     }
   </script>
 
-  <!-- Register Service Worker for true PWA install (no Chrome badge) -->
+  <!-- Register Service Worker for Full-Screen Android / Pixel Install -->
   <script>
-    if ('serviceWorker' in navigator) {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch((err) => {
           console.warn('Service worker registration skipped:', err);
