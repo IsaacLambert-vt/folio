@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -149,7 +150,7 @@
     <section id="tab-reading" class="tab-panel hidden space-y-5 animate-fade">
       <div>
         <h2 class="font-serif text-xl sm:text-2xl font-bold text-espresso">Currently Reading</h2>
-        <p class="text-xs text-muted">Slide to update progress, or finish when you turn the last page.</p>
+        <p class="text-xs text-muted">Jump into Google Books to read, or mark finished when you turn the last page.</p>
       </div>
       <div id="readingList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
@@ -886,22 +887,21 @@
         return;
       }
       container.innerHTML = state.currentBooks.map(b => {
-        const total = Math.max(1, Number(b.totalPages) || 100);
-        const current = Math.min(total, Math.max(0, Number(b.currentPage) || 0));
-        const pct = Math.round((current / total) * 100);
+        const gbooksUrl = `https://books.google.com/books?q=${encodeURIComponent(`${b.title || ''} ${b.author || ''}`.trim())}`;
         return `
-          <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm space-y-3">
+          <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
             <div class="flex gap-3 items-start cursor-pointer" data-action="view-book-info" data-source="reading" data-id="${escapeHTML(b.id)}">
               <img src="${getCoverUrl(b.title)}" alt="" onerror="this.style.display='none'" class="w-12 h-18 object-cover rounded-lg border border-borderWarm shrink-0 bg-cream" />
               <div class="min-w-0 flex-1">
                 <h4 class="font-serif text-lg font-bold text-espresso leading-snug break-words hover:text-terracotta transition">${escapeHTML(b.title)}</h4>
                 <p class="text-xs text-muted">${escapeHTML(b.author)}</p>
-                <p class="text-xs font-semibold text-terracotta mt-1">${current} / ${total} pages (${pct}%)</p>
               </div>
             </div>
-            <input type="range" min="0" max="${total}" value="${current}" data-action="slide-progress" data-id="${escapeHTML(b.id)}" class="w-full" />
-            <div class="flex flex-wrap justify-between gap-2 pt-2 border-t border-borderWarm/70">
-              <button type="button" data-action="dnf-reading" data-id="${escapeHTML(b.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-espresso hover:bg-cream">⊘ DNF</button>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-borderWarm/70">
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="dnf-reading" data-id="${escapeHTML(b.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-espresso hover:bg-cream">⊘ DNF</button>
+                <a href="${gbooksUrl}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition">Google Books ↗</a>
+              </div>
               <button type="button" data-action="finish-reading" data-id="${escapeHTML(b.id)}" class="px-3.5 py-1.5 rounded-lg bg-sage text-white text-xs font-semibold hover:opacity-90">✓ Finish Book</button>
             </div>
           </article>`;
@@ -914,7 +914,9 @@
         container.innerHTML = `<div class="col-span-full text-center py-12 text-muted text-sm">Your shortlist is empty. Try <strong>Discover</strong> or <strong>✨ Quick-Add from Text</strong>!</div>`;
         return;
       }
-      container.innerHTML = state.shortlist.map((b, idx) => `
+      container.innerHTML = state.shortlist.map((b, idx) => {
+        const gbooksUrl = `https://books.google.com/books?q=${encodeURIComponent(`${b.title || ''} ${b.author || ''}`.trim())}`;
+        return `
         <article data-shortlist-item data-id="${escapeHTML(b.id)}" data-idx="${idx}" draggable="true" class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3 transition select-none cursor-pointer">
           <div class="flex gap-3 items-start" data-action="view-shortlist-info" data-id="${escapeHTML(b.id)}">
             <img src="${getCoverUrl(b.title)}" alt="" onerror="this.style.display='none'" class="w-11 h-16 object-cover rounded-lg border border-borderWarm shrink-0 bg-cream pointer-events-none" />
@@ -927,11 +929,15 @@
               ${b.notes ? `<p class="text-[11px] text-espresso/80 mt-1 line-clamp-2">${escapeHTML(b.notes)}</p>` : `<p class="text-[10px] text-terracotta/80 mt-1">Tap for description & info · Hold to reorder</p>`}
             </div>
           </div>
-          <div class="flex items-center justify-between pt-2 border-t border-borderWarm/70">
-            <button type="button" data-action="delete-shortlist" data-id="${escapeHTML(b.id)}" class="text-xs text-rose-600 hover:underline">Remove</button>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-borderWarm/70">
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="delete-shortlist" data-id="${escapeHTML(b.id)}" class="text-xs text-rose-600 hover:underline">Remove</button>
+              <a href="${gbooksUrl}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition">Google Books ↗</a>
+            </div>
             <button type="button" data-action="start-shortlist" data-id="${escapeHTML(b.id)}" class="px-3 py-1.5 rounded-lg bg-espresso text-cream text-xs font-semibold hover:bg-espresso/90">Start Reading →</button>
           </div>
-        </article>`).join('');
+        </article>`;
+      }).join('');
       bindShortlistDragAndDrop();
     }
 
