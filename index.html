@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -124,6 +125,10 @@
             </button>
 
             <div id="dataMenu" class="hidden absolute right-0 mt-2 w-60 bg-white border border-borderWarm rounded-2xl shadow-xl py-1.5 z-50">
+              <button id="openAiKeyModalBtn" type="button" class="w-full px-4 py-2.5 text-left text-sm text-espresso hover:bg-cream flex items-center gap-2.5 font-medium">
+                ✨ Gemini API Key
+              </button>
+              <div class="my-1.5 border-t border-borderWarm"></div>
               <button id="exportJsonBtn" type="button" class="w-full px-4 py-2.5 text-left text-sm text-espresso hover:bg-cream flex items-center gap-2.5">
                 Export All Data (JSON)
               </button>
@@ -269,6 +274,17 @@
             <span>↺ Want to Re-read</span>
             <span id="rereadCountBadge" class="text-[10px] px-1.5 rounded-full bg-cream text-muted font-semibold">0</span>
           </button>
+          <button id="toggleFavoritesViewBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white border border-borderWarm text-muted hover:text-espresso transition">
+            <span>♥ All-Time Favorites</span>
+            <span id="favCountBadge" class="text-[10px] px-1.5 rounded-full bg-cream text-muted font-semibold">0</span>
+          </button>
+          <button id="toggleQuotesViewBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white border border-borderWarm text-muted hover:text-espresso transition">
+            <span>❝ Quote Vault</span>
+          </button>
+          <button id="toggleDnfViewBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white border border-borderWarm text-muted hover:text-espresso transition">
+            <span>⊘ DNF Shelf</span>
+            <span id="dnfCountBadge" class="text-[10px] px-1.5 rounded-full bg-cream text-muted font-semibold">0</span>
+          </button>
         </div>
       </section>
 
@@ -329,6 +345,29 @@
           <div id="slQuickSearchResults" class="hidden absolute left-0 right-0 mt-1.5 z-50 max-h-64 overflow-y-auto bg-white border border-borderWarm rounded-xl shadow-2xl divide-y divide-borderWarm/70"></div>
         </div>
       </div>
+
+      <!-- AI Mood Picker & Quick-Add from Text -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div class="lg:col-span-2 bg-terracottaSoft/50 border border-terracotta/25 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="aiMoodInput" class="text-[11px] font-semibold text-espresso uppercase tracking-wider">✨ Ask My Shortlist (Mood Picker)</label>
+            <span class="text-[10px] font-medium text-terracotta">Gemini AI</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="aiMoodInput" type="text" placeholder="e.g., 2-hour flight, want something fast-paced like Jaws..." class="flex-1 px-3 py-2 text-xs sm:text-sm bg-white border border-borderWarm rounded-xl focus:outline-none focus:ring-2 focus:ring-terracotta/25" />
+            <button id="aiMoodBtn" type="button" class="px-4 py-2 text-xs sm:text-sm font-semibold text-cream bg-terracotta hover:bg-terracottaDark rounded-xl transition shrink-0">Pick For Me</button>
+          </div>
+          <div id="aiMoodResult" class="hidden text-xs bg-white border border-borderWarm rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"></div>
+        </div>
+        <div class="bg-white border border-borderWarm rounded-2xl p-3.5 flex flex-col justify-between gap-2 shadow-sm">
+          <div>
+            <p class="text-[11px] font-semibold text-espresso uppercase tracking-wider">✨ Quick-Add from Text</p>
+            <p class="text-[11px] text-muted mt-0.5">Paste a message, Reddit comment, or list of books and AI will parse &amp; add them.</p>
+          </div>
+          <button id="openMessyAddBtn" type="button" class="w-full py-2 text-xs font-semibold text-espresso bg-cream border border-borderWarm rounded-xl hover:bg-stone-200/70 transition">Paste Text to Add Books</button>
+        </div>
+      </div>
+
       <div class="flex flex-wrap items-center gap-2" id="shortlistFilters">
         <button type="button" data-priority="all" class="sl-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-espresso text-cream transition">All Priorities</button>
         <button type="button" data-priority="High" class="sl-filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-borderWarm text-muted hover:text-espresso transition">High Priority</button>
@@ -361,9 +400,14 @@
           <h2 class="font-serif text-3xl font-bold text-espresso">For You</h2>
           <p class="text-sm text-muted mt-1">Dynamically ranked recommendations by category based on your ratings, authors, and notes.</p>
         </div>
-        <button id="resetDismissedForYouBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-espresso bg-white border border-borderWarm rounded-xl hover:bg-cream transition shadow-sm self-start sm:self-auto">
-          ↺ Refresh / Reset Dismissed
-        </button>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button id="generateAiRecsBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-cream bg-terracotta hover:bg-terracottaDark rounded-xl transition shadow-sm">
+            ✨ Generate AI Picks
+          </button>
+          <button id="resetDismissedForYouBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-espresso bg-white border border-borderWarm rounded-xl hover:bg-cream transition shadow-sm">
+            ↺ Refresh / Reset Dismissed
+          </button>
+        </div>
       </div>
       <section id="forYouProfileBanner" class="bg-white border border-borderWarm rounded-3xl p-5 sm:p-6 shadow-sm"></section>
       <div class="flex flex-wrap items-center gap-2" id="forYouFilters"></div>
@@ -392,6 +436,21 @@
           <label for="goalInput" class="text-xs font-semibold text-espresso uppercase tracking-wider">Set Target:</label>
           <input id="goalInput" type="number" min="1" max="500" value="12" class="w-20 px-3 py-1.5 text-center font-semibold text-sm bg-white border border-borderWarm rounded-xl focus:outline-none focus:ring-2 focus:ring-terracotta/25" />
         </div>
+      </section>
+
+      <!-- AI Reading DNA / Year-in-Review Card -->
+      <section class="bg-white border border-borderWarm rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-terracottaSoft text-terracotta uppercase tracking-wider">✨ Reading DNA</span>
+            <h3 class="font-serif text-2xl font-bold text-espresso mt-1">Analyze My Taste</h3>
+            <p class="text-xs text-muted mt-0.5">A Spotify Wrapped–style breakdown of your favorite genres, rating habits, and blind spots.</p>
+          </div>
+          <button id="aiTasteBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-cream bg-terracotta hover:bg-terracottaDark rounded-xl transition shadow-sm shrink-0">
+            ✨ Analyze My Taste
+          </button>
+        </div>
+        <div id="aiTasteResult" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-borderWarm"></div>
       </section>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -498,32 +557,11 @@
 
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <span class="text-xs font-semibold text-espresso uppercase tracking-wider">Star Rating</span>
-            <span id="ratingReadout" class="text-xs font-semibold text-terracotta">4.5 / 5</span>
+            <label for="notesInput" class="block text-xs font-semibold text-espresso uppercase tracking-wider">Favorite Quotes / Notes</label>
+            <button id="aiSummaryBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-terracottaSoft text-terracotta text-[11px] font-semibold hover:bg-[#f2ded6] transition">
+              ✨ Generate Summary
+            </button>
           </div>
-          <div id="starPicker" class="flex items-center gap-1"></div>
-          <input type="hidden" id="ratingInput" value="4.5" />
-        </div>
-
-        <div class="bg-cream/60 border border-borderWarm rounded-2xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-espresso uppercase tracking-wider">Category &amp; Sub-category</span>
-            <span id="autoCatBadge" class="text-[11px] font-medium text-terracotta">Detects as you type</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="mainCatSelect" class="block text-[11px] font-medium text-muted mb-1">Category</label>
-              <select id="mainCatSelect" class="w-full px-2.5 py-2 text-xs sm:text-sm bg-white border border-borderWarm rounded-xl focus:outline-none focus:ring-2 focus:ring-terracotta/20"></select>
-            </div>
-            <div>
-              <label for="subCatInput" class="block text-[11px] font-medium text-muted mb-1">Sub-category</label>
-              <input id="subCatInput" type="text" placeholder="e.g., Thriller" class="w-full px-2.5 py-2 text-xs sm:text-sm bg-white border border-borderWarm rounded-xl focus:outline-none focus:ring-2 focus:ring-terracotta/20" />
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label for="notesInput" class="block text-xs font-semibold text-espresso uppercase tracking-wider mb-1.5">Favorite Quotes / Notes</label>
           <textarea id="notesInput" rows="3" placeholder="Your thoughts, takeaways, or favorite quotes..." class="w-full px-3.5 py-2 text-sm bg-cream/50 border border-borderWarm rounded-xl focus:outline-none focus:ring-2 focus:ring-terracotta/25 resize-none"></textarea>
         </div>
 
@@ -701,501 +739,96 @@
     </div>
   </div>
 
+  <!-- Gemini API Key Modal -->
+  <div id="aiKeyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso/45 backdrop-blur-[2px]">
+    <div class="modal-animate bg-white w-full max-w-md rounded-2xl border border-borderWarm shadow-xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-semibold text-espresso">✨ Gemini API Key</h3>
+        <button id="closeAiKeyModalBtn" type="button" class="p-1.5 rounded-xl text-muted hover:text-espresso hover:bg-stone-100 transition">✕</button>
+      </div>
+      <p class="text-xs text-muted leading-relaxed">
+        Paste your free key from <a href="https://aistudio.google.com/" target="_blank" rel="noopener" class="text-terracotta font-semibold underline">aistudio.google.com</a> to enable <strong>AI Categorize</strong> and <strong>AI Picks</strong>. Your key is stored <strong>only on this device</strong> and never uploaded to GitHub or Firebase.
+      </p>
+      <input id="aiKeyInput" type="password" autocomplete="off" placeholder="AIza..." class="w-full px-3.5 py-2.5 text-sm bg-cream/60 border border-borderWarm rounded-xl focus:outline-none focus:ring-2 focus:ring-terracotta/25" />
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="clearAiKeyBtn" type="button" class="px-3 py-2 text-xs font-medium text-muted hover:text-red-700 hover:bg-red-50 rounded-xl transition">Clear Key</button>
+        <div class="flex items-center gap-2">
+          <button id="cancelAiKeyBtn" type="button" class="px-3.5 py-2 text-sm font-medium text-muted hover:bg-stone-100 rounded-xl transition">Cancel</button>
+          <button id="saveAiKeyBtn" type="button" class="px-4 py-2 text-sm font-medium text-cream bg-terracotta hover:bg-terracottaDark rounded-xl transition">Save Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <script>
-    (function () {
-      'use strict';
+  <!-- Quick-Add from Messy Text Modal -->
+  <div id="messyAddModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso/45 backdrop-blur-[2px]">
+    <div class="modal-animate bg-white w-full max-w-md rounded-2xl border border-borderWarm shadow-xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-semibold text-espresso">✨ Quick-Add from Text</h3>
+        <button id="closeMessyAddBtn" type="button" class="p-1.5 rounded-xl text-muted hover:text-espresso hover:bg-stone-100 transition">✕</button>
+      </div>
+      <p class="text-xs text-muted leading-relaxed">Paste a text message, Reddit comment, or messy list of books. Gemini will extract every title &amp; author, auto-categorize them, and add them to your Shortlist.</p>
+      <textarea id="messyAddInput" rows="4" placeholder="e.g., my friend said read chip war and maybe project hail mary next" class="w-full px-3.5 py-2.5 text-sm bg-cream/60 border border-borderWarm rounded-xl focus:outline-none focus:ring-2 focus:ring-terracotta/25 resize-none"></textarea>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelMessyAddBtn" type="button" class="px-3.5 py-2 text-sm font-medium text-muted hover:bg-stone-100 rounded-xl transition">Cancel</button>
+        <button id="submitMessyAddBtn" type="button" class="px-4 py-2 text-sm font-semibold text-cream bg-terracotta hover:bg-terracottaDark rounded-xl transition">✨ Parse &amp; Add</button>
+      </div>
+    </div>
+  </div>
 
-      // =========================================================
-      // 1. Storage Keys & In-Memory Fallback
-      // =========================================================
-      const KEYS = {
-        books: 'folio_books_permanent',
-        shortlist: 'folio_shortlist_permanent',
-        current: 'folio_current_permanent',
-        goal: 'folio_goal_permanent',
-        dismissed: 'folio_dismissed_permanent',
-      };
-      const LEGACY_BOOK_KEYS = ['folio_books_v4', 'folio_books_v3', 'folio_books_v2', 'folio_books_v1'];
-      const memoryFallback = {};
+  <!-- Find Similar Books Modal -->
+  <div id="similarModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso/45 backdrop-blur-[2px]">
+    <div class="modal-animate bg-white w-full max-w-lg rounded-2xl border border-borderWarm shadow-xl p-6 space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-semibold text-terracotta uppercase tracking-wider">✨ Find Similar</span>
+          <h3 id="similarModalTitle" class="font-serif text-xl font-semibold text-espresso">Similar Books</h3>
+        </div>
+        <button id="closeSimilarModalBtn" type="button" class="p-1.5 rounded-xl text-muted hover:text-espresso hover:bg-stone-100 transition">✕</button>
+      </div>
+      <div id="similarModalBody" class="space-y-3 overflow-y-auto"></div>
+    </div>
+  </div>
 
-      function safeRead(key, fallback) {
-        try {
-          const raw = window.localStorage.getItem(key);
-          if (raw !== null && raw !== undefined) {
-            return JSON.parse(raw);
-          }
-        } catch (err) {
-          if (Object.prototype.hasOwnProperty.call(memoryFallback, key)) {
-            return memoryFallback[key];
-          }
-        }
-        return fallback;
-      }
+  <!-- Shareable Book Card Modal -->
+  <div id="shareCardModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso/50 backdrop-blur-[2px]">
+    <div class="modal-animate bg-white w-full max-w-sm rounded-3xl border border-borderWarm shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-lg font-semibold text-espresso">Share Book Card</h3>
+        <button id="closeShareCardBtn" type="button" class="p-1.5 rounded-xl text-muted hover:text-espresso hover:bg-stone-100 transition">✕</button>
+      </div>
+      <canvas id="shareCardCanvas" width="600" height="760" class="w-full rounded-2xl border border-borderWarm shadow-sm bg-cream"></canvas>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelShareCardBtn" type="button" class="px-3.5 py-2 text-xs font-medium text-muted hover:bg-stone-100 rounded-xl transition">Close</button>
+        <button id="downloadShareCardBtn" type="button" class="px-4 py-2 text-xs font-semibold text-cream bg-terracotta hover:bg-terracottaDark rounded-xl transition">⬇ Download Image</button>
+      </div>
+    </div>
+  </div>
 
-      function safeWrite(key, value) {
-        memoryFallback[key] = value;
-        try {
-          window.localStorage.setItem(key, JSON.stringify(value));
-        } catch (err) {
-          // Sandboxed iframe or private mode — in-memory fallback already updated.
-        }
-      }
-
-      // =========================================================
-      // 2. Constants & Pre-Seeded Data
-      // =========================================================
-      const CATEGORIES = ['Fiction', 'Nonfiction', 'Biography', 'History', 'Science & Tech', 'Self-Help'];
-
-      const CATEGORY_COLORS = {
-        'Fiction': 'bg-amber-50 text-amber-800 border-amber-200',
-        'Nonfiction': 'bg-sky-50 text-sky-800 border-sky-200',
-        'Biography': 'bg-violet-50 text-violet-800 border-violet-200',
-        'History': 'bg-stone-100 text-stone-800 border-stone-300',
-        'Science & Tech': 'bg-teal-50 text-teal-800 border-teal-200',
-        'Self-Help': 'bg-rose-50 text-rose-800 border-rose-200',
-      };
-
-      const PRIORITY_COLORS = {
-        'High': 'bg-terracottaSoft text-terracotta border-terracotta/25',
-        'Medium': 'bg-amber-50 text-amber-800 border-amber-200',
-        'Low': 'bg-stone-100 text-stone-600 border-stone-200',
-      };
-
-      const SEED_BOOKS = [
-        { id: 'seed-1', title: 'Steve Jobs', author: 'Walter Isaacson', year: 2025, rating: 5, format: 'Print', mainCategory: 'Biography', subCategory: 'Business & Tech', notes: 'Detailed honest look into one of the greatest businessmen of all time. Everything Walter Isaacson writes is fantastic.' },
-        { id: 'seed-2', title: 'The Everything Store: Jeff Bezos', author: 'Brad Stone', year: 2025, rating: 4, format: 'Print', mainCategory: 'Biography', subCategory: 'Business & Tech', notes: '' },
-        { id: 'seed-3', title: 'Shoe Dog', author: 'Phil Knight', year: 2025, rating: 3, format: 'Print', mainCategory: 'Biography', subCategory: 'Business & Tech', notes: '' },
-        { id: 'seed-4', title: 'Elon Musk', author: 'Walter Isaacson', year: 2025, rating: 5, format: 'Print', mainCategory: 'Biography', subCategory: 'Business & Tech', notes: '' },
-        { id: 'seed-5', title: 'Moneyball', author: 'Michael Lewis', year: 2025, rating: 2, format: 'Print', mainCategory: 'Nonfiction', subCategory: 'Sports Analytics', notes: '' },
-        { id: 'seed-6', title: 'Benjamin Franklin', author: 'Walter Isaacson', year: 2025, rating: 5, format: 'Print', mainCategory: 'Biography', subCategory: 'History', notes: '' },
-        { id: 'seed-7', title: 'The Second World War', author: 'Antony Beevor', year: 2025, rating: 3, format: 'Print', mainCategory: 'History', subCategory: 'Military', notes: '' },
-        { id: 'seed-8', title: 'Einstein: His Life and Universe', author: 'Walter Isaacson', year: 2026, rating: 3, format: 'Print', mainCategory: 'Biography', subCategory: 'Science & Tech', notes: '' },
-        { id: 'seed-9', title: 'Among the Thugs', author: 'Bill Buford', year: 2026, rating: 4, format: 'Print', mainCategory: 'Nonfiction', subCategory: 'Sports & Culture', notes: 'Fascinating look at hooliganism in British soccer in the 1980s. Grim, depressing, and about so much more than soccer.' },
-        { id: 'seed-10', title: 'The Barcelona Inheritance', author: 'Jonathan Wilson', year: 2026, rating: 5, format: 'Print', mainCategory: 'Nonfiction', subCategory: 'Soccer & Tactics', notes: '' },
-        { id: 'seed-11', title: 'Jaws', author: 'Peter Benchley', year: 2026, rating: 4, format: 'Print', mainCategory: 'Fiction', subCategory: 'Thriller', notes: "Way better than I expected. Couldn't put it down." },
-      ];
-
-      const SEED_CURRENT = [
-        { id: 'cur-1', title: 'The Return of the King', author: 'J.R.R. Tolkien', mainCategory: 'Fiction', subCategory: 'Fantasy', format: 'Print', currentPage: 180, totalPages: 416, startedDate: '2026-12-01', notes: 'Re-reading the trilogy.' },
-      ];
-
-      const SEED_SHORTLIST = [
-        { id: 'sl-1', title: 'Jurassic Park', author: 'Michael Crichton', mainCategory: 'Fiction', subCategory: 'Sci-Fi Thriller', priority: 'High', format: 'Print', notes: 'Fast, lean pacing like Jaws' },
-        { id: 'sl-2', title: 'The Day of the Jackal', author: 'Frederick Forsyth', mainCategory: 'Fiction', subCategory: 'Thriller', priority: 'Medium', format: 'Print', notes: 'Tight, relentless thriller pacing' },
-        { id: 'sl-3', title: 'Inverting the Pyramid', author: 'Jonathan Wilson', mainCategory: 'Nonfiction', subCategory: 'Soccer & Tactics', priority: 'High', format: 'Print', notes: 'Same author as The Barcelona Inheritance' },
-        { id: 'sl-4', title: 'Forbes Greatest Business Stories', author: 'Daniel Gross', mainCategory: 'Nonfiction', subCategory: 'Business & Tech', priority: 'Medium', format: 'Print', notes: 'Short, punchy business profiles' },
-      ];
-
-      const LOCAL_SEARCH_CATALOG = [
-        { title: 'Chip War', author: 'Chris Miller', year: 2022, pages: 464, mainCategory: 'Nonfiction', subCategory: 'Business & Tech' },
-        { title: 'Jurassic Park', author: 'Michael Crichton', year: 1990, pages: 448, mainCategory: 'Fiction', subCategory: 'Sci-Fi Thriller' },
-        { title: 'Leonardo da Vinci', author: 'Walter Isaacson', year: 2017, pages: 624, mainCategory: 'Biography', subCategory: 'Art / Science' },
-        { title: 'Inverting the Pyramid', author: 'Jonathan Wilson', year: 2008, pages: 400, mainCategory: 'Nonfiction', subCategory: 'Soccer & Tactics' },
-        { title: 'Soccernomics', author: 'Simon Kuper & Stefan Szymanski', year: 2009, pages: 352, mainCategory: 'Nonfiction', subCategory: 'Soccer & Analytics' },
-        { title: 'The Day of the Jackal', author: 'Frederick Forsyth', year: 1971, pages: 380, mainCategory: 'Fiction', subCategory: 'Thriller' },
-        { title: 'Titan: The Life of John D. Rockefeller', author: 'Ron Chernow', year: 1998, pages: 832, mainCategory: 'Biography', subCategory: 'Business & Tech' },
-        { title: 'Bad Blood', author: 'John Carreyrou', year: 2018, pages: 352, mainCategory: 'Nonfiction', subCategory: 'Business & Tech' },
-        { title: 'The Innovators', author: 'Walter Isaacson', year: 2014, pages: 560, mainCategory: 'Nonfiction', subCategory: 'Science & Tech' },
-        { title: 'Project Hail Mary', author: 'Andy Weir', year: 2021, pages: 496, mainCategory: 'Fiction', subCategory: 'Sci-Fi' },
-        { title: 'The Splendid and the Vile', author: 'Erik Larson', year: 2020, pages: 608, mainCategory: 'History', subCategory: 'Military' },
-        { title: 'Band of Brothers', author: 'Stephen E. Ambrose', year: 1992, pages: 336, mainCategory: 'History', subCategory: 'Military' },
-        { title: 'Fever Pitch', author: 'Nick Hornby', year: 1992, pages: 272, mainCategory: 'Biography', subCategory: 'Sports & Culture' },
-        { title: 'Atomic Habits', author: 'James Clear', year: 2018, pages: 320, mainCategory: 'Self-Help', subCategory: 'Productivity' },
-      ];
-
-      const DISCOVER_CATALOG = [
-        { title: 'Leonardo da Vinci', author: 'Walter Isaacson', shelf: 'Biographies & Tech', mainCategory: 'Biography', subCategory: 'Art / Science', reason: 'Because you loved Steve Jobs & Elon Musk' },
-        { title: 'Chip War', author: 'Chris Miller', shelf: 'Biographies & Tech', mainCategory: 'Nonfiction', subCategory: 'Business & Tech', reason: 'High-stakes tech rivalry & global power' },
-        { title: 'Titan: The Life of John D. Rockefeller', author: 'Ron Chernow', shelf: 'Biographies & Tech', mainCategory: 'Biography', subCategory: 'Business & Tech', reason: 'Definitive portrait of a ruthless titan' },
-        { title: 'Jurassic Park', author: 'Michael Crichton', shelf: 'Fast Thrillers', mainCategory: 'Fiction', subCategory: 'Sci-Fi Thriller', reason: 'Lean, cinematic suspense like Jaws' },
-        { title: 'Sphere', author: 'Michael Crichton', shelf: 'Fast Thrillers', mainCategory: 'Fiction', subCategory: 'Sci-Fi Thriller', reason: 'Tight deep-sea tension and fast chapters' },
-        { title: 'The Hot Zone', author: 'Richard Preston', shelf: 'Fast Thrillers', mainCategory: 'Nonfiction', subCategory: 'Medical Thriller', reason: 'Reads like a terrifying page-turner' },
-        { title: 'Rogue Male', author: 'Geoffrey Household', shelf: 'Fast Thrillers', mainCategory: 'Fiction', subCategory: 'Thriller', reason: 'Classic cat-and-mouse manhunt pacing' },
-        { title: 'Soccernomics', author: 'Simon Kuper & Stefan Szymanski', shelf: 'Soccer & Sports', mainCategory: 'Nonfiction', subCategory: 'Soccer & Analytics', reason: 'Because you read The Barcelona Inheritance' },
-        { title: 'Fear and Loathing in La Liga', author: 'Sid Lowe', shelf: 'Soccer & Sports', mainCategory: 'Nonfiction', subCategory: 'Soccer & History', reason: 'Deep dive into Barcelona vs Real Madrid' },
-        { title: 'Fever Pitch', author: 'Nick Hornby', shelf: 'Soccer & Sports', mainCategory: 'Biography', subCategory: 'Sports & Culture', reason: 'British soccer culture from the stands' },
-        { title: 'The Shortest History of Italy', author: 'Ross King', shelf: 'Short History', mainCategory: 'History', subCategory: 'European History', reason: 'Crisp, readable sweep of Italian history' },
-        { title: 'World War II: A Very Short Introduction', author: 'Gerhard L. Weinberg', shelf: 'Short History', mainCategory: 'History', subCategory: 'Military', reason: 'A tight complement to Antony Beevor' },
-      ];
-
-      const FOR_YOU_CATEGORIES = ['Biography', 'Nonfiction', 'Fiction', 'History'];
-
-      const FOR_YOU_CATALOG = [
-        { id: 'fy-1', title: 'Titan: The Life of John D. Rockefeller', author: 'Ron Chernow', mainCategory: 'Biography', subCategory: 'Business & Tech', format: 'Print', keywords: ['isaacson', 'business', 'steve jobs', 'elon musk'] },
-        { id: 'fy-2', title: 'Team of Rivals', author: 'Doris Kearns Goodwin', mainCategory: 'Biography', subCategory: 'History', format: 'Print', keywords: ['franklin', 'history', 'biography'] },
-        { id: 'fy-3', title: 'The Innovators', author: 'Walter Isaacson', mainCategory: 'Nonfiction', subCategory: 'Science & Tech', format: 'Print', keywords: ['isaacson', 'tech', 'jobs', 'musk'] },
-        { id: 'fy-4', title: 'Bad Blood', author: 'John Carreyrou', mainCategory: 'Nonfiction', subCategory: 'Business & Tech', format: 'Digital', keywords: ['business', 'tech', 'jobs', 'bezos'] },
-        { id: 'fy-5', title: 'Fever Pitch', author: 'Nick Hornby', mainCategory: 'Nonfiction', subCategory: 'Sports & Culture', format: 'Print', keywords: ['soccer', 'barcelona', 'thugs', 'sports'] },
-        { id: 'fy-6', title: 'Band of Brothers', author: 'Stephen E. Ambrose', mainCategory: 'History', subCategory: 'Military', format: 'Print', keywords: ['world war', 'beevor', 'military'] },
-        { id: 'fy-7', title: 'The Splendid and the Vile', author: 'Erik Larson', mainCategory: 'History', subCategory: 'Military', format: 'Print', keywords: ['world war', 'beevor', 'history'] },
-        { id: 'fy-8', title: 'Jurassic Park', author: 'Michael Crichton', mainCategory: 'Fiction', subCategory: 'Sci-Fi Thriller', format: 'Print', keywords: ['jaws', 'thriller', 'benchley'] },
-        { id: 'fy-9', title: 'The Day of the Jackal', author: 'Frederick Forsyth', mainCategory: 'Fiction', subCategory: 'Thriller', format: 'Print', keywords: ['jaws', 'thriller', 'suspense'] },
-      ];
-
-      // =========================================================
-      // 3. State
-      // =========================================================
-      let books = [];
-      let currentBooks = [];
-      let shortlist = [];
-      let goal2026 = 12;
-      let dismissedForYou = [];
-
-      let activeTab = 'library';
-      let currentView = 'grouped';
-      let shortlistFilter = 'all';
-      let discoverFilter = 'All';
-      let forYouFilter = 'All';
-      let onlyReread = false;
-      let collapsedGroups = new Set();
-      let manualOverride = false;
-      let confirmCallback = null;
-      let lastRandomPickId = null;
-      let latestSearchResults = [];
-      let searchDebounceTimer = null;
-
-      // =========================================================
-      // 4. General Helpers (Toast, Confirm, Escape, Categories)
-      // =========================================================
-      function escapeHTML(str) {
-        return String(str ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function showToast(msg, type = 'success') {
-        const container = document.getElementById('toastContainer');
-        if (!container) return;
-        const el = document.createElement('div');
-        el.className = `toast-animate px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow-lg border ${
-          type === 'error'
-            ? 'bg-red-50 text-red-800 border-red-200'
-            : 'bg-espresso text-cream border-espressoSoft'
-        }`;
-        el.textContent = msg;
-        container.appendChild(el);
-        setTimeout(() => { el.remove(); }, 2800);
-      }
-
-      function openConfirm(title, message, onConfirm) {
-        document.getElementById('confirmTitle').textContent = title;
-        document.getElementById('confirmMessage').textContent = message;
-        confirmCallback = onConfirm;
-        document.getElementById('confirmModal').classList.remove('hidden');
-      }
-
-      function closeConfirm() {
-        confirmCallback = null;
-        document.getElementById('confirmModal').classList.add('hidden');
-      }
-
-      function detectCategory(title, author, subjects = []) {
-        const text = `${title} ${author} ${(subjects || []).join(' ')}`.toLowerCase();
-        // Biography & Memoir
-        if (/steve jobs|elon musk|bezos|franklin|einstein|isaacson|da vinci|rockefeller|shoe dog|biography|autobiography|memoir|biographies|life of /.test(text)) {
-          let sub = 'Biography';
-          if (/jobs|musk|bezos|rockefeller|shoe dog|business|nike|apple|tesla|entrepreneur/.test(text)) sub = 'Business & Tech';
-          else if (/einstein|science|physics|universe|da vinci|inventor/.test(text)) sub = 'Science & Tech';
-          else if (/franklin|lincoln|rivals|history|president|founding/.test(text)) sub = 'History';
-          else if (/soccer|sports|pitch|athlete|football/.test(text)) sub = 'Sports & Culture';
-          return { main: 'Biography', sub };
-        }
-        // Science & Tech
-        if (/chip war|bad blood|innovators|semiconductor|artificial intelligence|\bai\b|computer science|software|engineering|physics|chemistry|biology|astronomy|cosmology|neuroscience|quantum|technology|science\b/.test(text)) {
-          let sub = 'Science & Tech';
-          if (/chip war|bad blood|innovators|business|startup|silicon valley|tech/.test(text)) sub = 'Business & Tech';
-          else if (/physics|astronomy|cosmology|quantum|space/.test(text)) sub = 'Physics & Space';
-          return { main: 'Science & Tech', sub };
-        }
-        // Self-Help & Productivity
-        if (/atomic habits|habits|productivity|self-help|self help|mindset|personal development|psychology of money|stoicism|discipline|leadership|communication skills/.test(text)) {
-          return { main: 'Self-Help', sub: 'Productivity' };
-        }
-        // History
-        if (/world war|wwii|ww2|beevor|band of brothers|splendid and the vile|history|historical|century|empire|rome|roman|greece|ancient|civil war|cold war|revolution|medieval|military history/.test(text)) {
-          return { main: 'History', sub: /war|wwii|ww2|beevor|military|battle|brothers|army|navy/.test(text) ? 'Military' : 'General History' };
-        }
-        // Fiction (including Sci-Fi, Fantasy, Thriller, Mystery, Horror, Classics)
-        if (/jaws|jurassic|jackal|thriller|mystery|suspense|crime fiction|detective|novel|fiction|tolkien|return of the king|lord of the rings|hobbit|fantasy|hail mary|andy weir|sci-fi|science fiction|sphere|rogue male|horror|romance|literary fiction|dystopian|classic/.test(text)) {
-          let sub = 'General';
-          if (/jurassic|sphere|hail mary|sci-fi|science fiction|dystopian|cyberpunk/.test(text)) sub = 'Sci-Fi Thriller';
-          else if (/jaws|jackal|thriller|suspense|mystery|detective|crime|espionage|manhunt/.test(text)) sub = 'Thriller';
-          else if (/tolkien|fantasy|ring|magic|dragon/.test(text)) sub = 'Fantasy';
-          else if (/horror|ghost|vampire|stephen king/.test(text)) sub = 'Horror';
-          return { main: 'Fiction', sub };
-        }
-        // Nonfiction (Sports, Business, Economics, Culture)
-        if (/soccer|barcelona|pyramid|moneyball|thugs|sports|analytics|football|la liga|baseball|basketball|olympics/.test(text)) {
-          let sub = 'Sports & Culture';
-          if (/barcelona|pyramid|tactics/.test(text)) sub = 'Soccer & Tactics';
-          else if (/moneyball|soccernomics|analytics|statistics/.test(text)) sub = 'Sports Analytics';
-          return { main: 'Nonfiction', sub };
-        }
-        if (/business|economics|finance|investing|management|corporate|nonfiction|non-fiction|journalism|politics|sociology|culture|true crime/.test(text)) {
-          let sub = 'General';
-          if (/business|economics|finance|investing|management|corporate/.test(text)) sub = 'Business & Tech';
-          else if (/true crime/.test(text)) sub = 'True Crime';
-          return { main: 'Nonfiction', sub };
-        }
-        return null;
-      }
-
-      // =========================================================
-      // 5. Load & Save All Data (with Legacy Migration)
-      // =========================================================
-      function loadAllData() {
-        let loadedBooks = safeRead(KEYS.books, null);
-        if (!Array.isArray(loadedBooks) || loadedBooks.length === 0) {
-          for (const legacyKey of LEGACY_BOOK_KEYS) {
-            const legacy = safeRead(legacyKey, null);
-            if (Array.isArray(legacy) && legacy.length > 0) {
-              loadedBooks = legacy;
-              safeWrite(KEYS.books, loadedBooks);
-              break;
-            }
-          }
-        }
-        books = Array.isArray(loadedBooks) && loadedBooks.length > 0
-          ? loadedBooks
-          : SEED_BOOKS.map(b => ({ ...b }));
-
-        const loadedCur = safeRead(KEYS.current, null);
-        currentBooks = Array.isArray(loadedCur) ? loadedCur : SEED_CURRENT.map(b => ({ ...b }));
-
-        const loadedSl = safeRead(KEYS.shortlist, null);
-        shortlist = Array.isArray(loadedSl) ? loadedSl : SEED_SHORTLIST.map(b => ({ ...b }));
-
-        const loadedGoal = safeRead(KEYS.goal, null);
-        goal2026 = (typeof loadedGoal === 'number' && loadedGoal > 0) ? loadedGoal : 12;
-
-        const loadedDismissed = safeRead(KEYS.dismissed, null);
-        dismissedForYou = Array.isArray(loadedDismissed) ? loadedDismissed : [];
-
-        saveAllData();
-      }
-
-      function saveAllData() {
-        safeWrite(KEYS.books, books);
-        safeWrite(KEYS.current, currentBooks);
-        safeWrite(KEYS.shortlist, shortlist);
-        safeWrite(KEYS.goal, goal2026);
-        safeWrite(KEYS.dismissed, dismissedForYou);
-        if (typeof window.__folioPushToCloud === 'function') {
-          window.__folioPushToCloud({ books, currentBooks, shortlist, goal2026, dismissedForYou });
-        }
-      }
-
-      // Expose read/apply hook for real-time cloud sync
-      window.__folioApplyRemoteState = function (remote) {
-        if (!remote || typeof remote !== 'object') return;
-        if (Array.isArray(remote.books)) books = remote.books;
-        if (Array.isArray(remote.currentBooks)) currentBooks = remote.currentBooks;
-        if (Array.isArray(remote.shortlist)) shortlist = remote.shortlist;
-        if (typeof remote.goal2026 === 'number' && remote.goal2026 > 0) goal2026 = remote.goal2026;
-        if (Array.isArray(remote.dismissedForYou)) dismissedForYou = remote.dismissedForYou;
-        // Persist locally without re-pushing to cloud
-        safeWrite(KEYS.books, books);
-        safeWrite(KEYS.current, currentBooks);
-        safeWrite(KEYS.shortlist, shortlist);
-        safeWrite(KEYS.goal, goal2026);
-        safeWrite(KEYS.dismissed, dismissedForYou);
-        if (typeof window.__folioRefreshUI === 'function') {
-          window.__folioRefreshUI();
-        }
-      }
-
-      // =========================================================
-      // 5b. Core UI, Modals, Renderers & Autocomplete
-      // =========================================================
-      function populateCatSelects() {
-        const opts = CATEGORIES.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
-        ['mainCatSelect', 'curMainCat', 'slMainCat'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.innerHTML = opts;
-        });
-      }
-
-      function updateNavBadges() {
-        const libEl = document.getElementById('badgeLibrary');
-        const curEl = document.getElementById('badgeCurrent');
-        const slEl = document.getElementById('badgeShortlist');
-        const fyEl = document.getElementById('badgeForYou');
-        if (libEl) libEl.textContent = books.length;
-        if (curEl) curEl.textContent = currentBooks.length;
-        if (slEl) slEl.textContent = shortlist.length;
-        if (fyEl) {
-          const readTitles = new Set(books.map(b => b.title.toLowerCase()));
-          const avail = FOR_YOU_CATALOG.filter(r => !dismissedForYou.includes(r.id) && !readTitles.has(r.title.toLowerCase()));
-          fyEl.textContent = avail.length;
-        }
-      }
-
-      function switchTab(tab) {
-        activeTab = tab;
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-        const activePanel = document.getElementById(`tab-${tab}`);
-        if (activePanel) activePanel.classList.remove('hidden');
-
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-          const isAct = btn.dataset.tab === tab;
-          btn.className = isAct
-            ? 'tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-terracotta text-espresso transition flex items-center gap-1.5'
-            : 'tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-muted hover:text-espresso transition flex items-center gap-1.5';
-        });
-
-        const primaryLabel = document.getElementById('headerPrimaryBtnLabel');
-        if (primaryLabel) {
-          primaryLabel.textContent = tab === 'current' ? 'Start Book' : tab === 'shortlist' ? 'Add Shortlist' : 'Add Book';
-        }
-
-        updateNavBadges();
-        if (tab === 'library') renderLibrary();
-        else if (tab === 'current') renderCurrent();
-        else if (tab === 'shortlist') renderShortlist();
-        else if (tab === 'discover') renderDiscover();
-        else if (tab === 'foryou') renderForYou();
-        else if (tab === 'stats') renderStats();
-      }
-      window.__folioRefreshUI = () => switchTab(activeTab);
-
-      function renderStars(rating) {
-        const r = Number(rating) || 0;
-        let out = '';
-        for (let i = 1; i <= 5; i++) {
-          if (r >= i) out += '<span class="text-amber-500">★</span>';
-          else if (r >= i - 0.5) out += '<span class="text-amber-400">⯨</span>';
-          else out += '<span class="text-stone-300">★</span>';
-        }
-        return `<span class="inline-flex items-center text-sm leading-none">${out}</span>`;
-      }
-
-      function renderStarPicker() {
-        const picker = document.getElementById('starPicker');
-        if (!picker) return;
-        const vals = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
-        picker.innerHTML = vals.map(v => `
-          <button type="button" data-action="rate-star" data-val="${v}" class="px-2 py-1 rounded-lg border text-xs font-semibold transition border-borderWarm bg-white text-muted hover:border-terracotta/40">
-            ${v} ★
-          </button>
-        `).join('');
-        updateStarPicker(parseFloat(document.getElementById('ratingInput').value) || 4.5);
-      }
-
-      function updateStarPicker(val) {
-        const r = Number(val) || 4;
-        document.getElementById('ratingInput').value = r;
-        document.getElementById('ratingReadout').textContent = `${r} / 5`;
-        document.querySelectorAll('#starPicker button').forEach(btn => {
-          const active = Number(btn.dataset.val) === r;
-          btn.className = active
-            ? 'px-2 py-1 rounded-lg border text-xs font-semibold transition bg-terracotta text-cream border-terracotta'
-            : 'px-2 py-1 rounded-lg border text-xs font-semibold transition border-borderWarm bg-white text-muted hover:border-terracotta/40';
-        });
-      }
-
-      function setFormatToggle(fmt) {
-        document.getElementById('formatInput').value = fmt;
-        document.querySelectorAll('.format-toggle-btn').forEach(btn => {
-          const active = btn.dataset.format === fmt;
-          btn.className = active
-            ? 'format-toggle-btn py-2.5 px-3 rounded-xl border text-sm font-medium transition bg-espresso text-cream border-espresso'
-            : 'format-toggle-btn py-2.5 px-3 rounded-xl border text-sm font-medium transition bg-white border-borderWarm text-muted hover:bg-cream';
-        });
-      }
-
-      function openAddModal() {
-        manualOverride = false;
-        document.getElementById('bookForm').reset();
-        document.getElementById('bookIdInput').value = '';
-        document.getElementById('finishSourceType').value = '';
-        document.getElementById('finishSourceId').value = '';
-        document.getElementById('modalTitle').textContent = 'Add a Book';
-        document.getElementById('pastReadCheckbox').checked = false;
-        document.getElementById('yearInput').disabled = false;
-        document.getElementById('yearInput').value = 2026;
-        document.getElementById('wantRereadInput').checked = false;
-        document.getElementById('autoCatBadge').textContent = 'Detects as you type';
-        document.getElementById('bookSearchResults').classList.add('hidden');
-        setFormatToggle('Print');
-        updateStarPicker(4.5);
-        document.getElementById('bookModal').classList.remove('hidden');
-      }
-
-      function openEditModal(id) {
-        const b = books.find(x => x.id === id);
-        if (!b) return;
-        manualOverride = true;
-        document.getElementById('bookForm').reset();
-        document.getElementById('bookIdInput').value = b.id;
-        document.getElementById('finishSourceType').value = '';
-        document.getElementById('finishSourceId').value = '';
-        document.getElementById('modalTitle').textContent = 'Edit Book';
-        document.getElementById('titleInput').value = b.title;
-        document.getElementById('authorInput').value = b.author;
-        const isPast = b.year === null || b.year === undefined || b.year === '';
-        document.getElementById('pastReadCheckbox').checked = isPast;
-        document.getElementById('yearInput').disabled = isPast;
-        document.getElementById('yearInput').value = isPast ? '' : b.year;
-        document.getElementById('wantRereadInput').checked = !!b.wantToReread;
-        document.getElementById('mainCatSelect').value = b.mainCategory || 'Nonfiction';
-        document.getElementById('subCatInput').value = b.subCategory || 'General';
-        document.getElementById('notesInput').value = b.notes || '';
-        document.getElementById('autoCatBadge').textContent = 'Manual edit';
-        document.getElementById('bookSearchResults').classList.add('hidden');
-        setFormatToggle(b.format || 'Print');
-        updateStarPicker(b.rating || 4);
-        document.getElementById('bookModal').classList.remove('hidden');
-      }
-
-      function openFinishModal(srcType, srcId) {
-        const list = srcType === 'current' ? currentBooks : shortlist;
-        const item = list.find(x => x.id === srcId);
-        if (!item) return;
-        manualOverride = true;
-        document.getElementById('bookForm').reset();
-        document.getElementById('bookIdInput').value = '';
-        document.getElementById('finishSourceType').value = srcType;
-        document.getElementById('finishSourceId').value = srcId;
-        document.getElementById('modalTitle').textContent = 'Finish & Rate Book';
-        document.getElementById('titleInput').value = item.title;
-        document.getElementById('authorInput').value = item.author;
-        document.getElementById('pastReadCheckbox').checked = false;
-        document.getElementById('yearInput').disabled = false;
-        document.getElementById('yearInput').value = 2026;
-        document.getElementById('wantRereadInput').checked = false;
-        document.getElementById('mainCatSelect').value = item.mainCategory || 'Nonfiction';
-        document.getElementById('subCatInput').value = item.subCategory || 'General';
-        document.getElementById('notesInput').value = item.notes || '';
-        document.getElementById('autoCatBadge').textContent = `From ${srcType === 'current' ? 'Currently Reading' : 'Shortlist'}`;
-        document.getElementById('bookSearchResults').classList.add('hidden');
-        setFormatToggle(item.format || 'Print');
-        updateStarPicker(4.5);
-        document.getElementById('bookModal').classList.remove('hidden');
-      }
-
-      function renderBookCard(b) {
-        const catCls = CATEGORY_COLORS[b.mainCategory] || 'bg-stone-100 text-stone-700 border-stone-200';
-        const fmtCls = b.format === 'Digital' ? 'bg-sageSoft text-sage border-sage/25' : 'bg-cream text-espresso border-borderWarm';
-        const yearBadge = (b.year === null || b.year === undefined || b.year === '')
-          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-600 border border-stone-200">Past read</span>'
-          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-700">${escapeHTML(b.year)}</span>`;
-        const rereadBadge = b.wantToReread
-          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">↺ Re-read</span>'
-          : '';
-        return `
-          <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
-            <div class="space-y-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${catCls}">${escapeHTML(b.mainCategory)}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-cream text-muted border border-borderWarm">${escapeHTML(b.subCategory || 'General')}</span>
-                ${yearBadge}
-                ${rereadBadge}
+  <!-- DNF Reason Modal -->
+  <div id="dnfModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso/45 backdrop-blur-[2px]">
+    <div class="modal-animate bg-white w-full max-w-md rounded-2xl border border-borderWarm shadow-xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-xl font-semibold text-espresso">Move to DNF Shelf</h3>
+        <button id="closeDnfModalBtn" type="button" class="p-1.5 rounded-xl text-muted hover:text-espresso hover:bg-stone-100 transition">✕</button>
+      </div>
+      <p id="dnfBookLabel" class="text-xs text-muted"></p>
+      <input id="dnfBookId" type="hidden" />
+      <textarea id="dnfReasonInput" rows="3" placeholder="Why did you stop? (e.g., Too slow, not in the mood, pacing dragged...)" class="w-full px-3.5 py-2.5 text-sm bg-cream/60 border border-borderWarm rounded-xl focus:outline-none focus:ring-2 focus:ring-terracotta/25 resize-none"></textarea>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelDnfModalBtn" type="button" class="px-3.5 py-2 text-sm font-medium text-muted hover:bg-stone-100 rounded-xl transition">Cancel</button>
+        <button id="confirmDnfBtn" type="button" class="px-4 py-2 text-sm font-semibold text-cream bg-espresso hover:bg-espressoSoft rounded-xl transition">Save to DNF</button>
+      </div>
+    </div>
+  </div>
+                  <button type="button" data-action="foryou-dismiss" data-id="${escapeHTML(r.id)}" class="text-xs text-muted hover:text-espresso" title="Dismiss">✕</button>
+                </div>
+                <h4 class="font-serif text-lg font-bold text-espresso">${escapeHTML(r.title)}</h4>
+                <p class="text-xs text-muted">${escapeHTML(r.author)} · ${escapeHTML(r.subCategory)}</p>
+                ${r.reason ? `<p class="text-xs text-terracotta font-medium pt-0.5">${escapeHTML(r.reason)}</p>` : ''}
               </div>
               <div>
                 <h4 class="font-serif text-lg font-bold text-espresso leading-snug">${escapeHTML(b.title)}</h4>
@@ -1210,10 +843,13 @@
             <div class="pt-2.5 border-t border-borderWarm/70 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
                 <button type="button" data-action="toggle-format" data-id="${escapeHTML(b.id)}" class="px-2 py-1 rounded-lg text-[11px] font-semibold border ${fmtCls} hover:opacity-80 transition">${escapeHTML(b.format)}</button>
-                <button type="button" data-action="toggle-reread" data-id="${escapeHTML(b.id)}" class="px-2 py-1 rounded-lg text-[11px] font-medium border ${b.wantToReread ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-white text-muted border-borderWarm hover:text-espresso'} transition">↺</button>
+                <button type="button" data-action="toggle-reread" data-id="${escapeHTML(b.id)}" class="px-2 py-1 rounded-lg text-[11px] font-medium border ${b.wantToReread ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-white text-muted border-borderWarm hover:text-espresso'} transition" title="Want to Re-read">↺</button>
+                <button type="button" data-action="toggle-favorite" data-id="${escapeHTML(b.id)}" class="px-2 py-1 rounded-lg text-[11px] font-medium border ${b.isAllTimeFavorite ? 'bg-rose-100 text-rose-700 border-rose-300' : 'bg-white text-muted border-borderWarm hover:text-rose-600'} transition" title="All-Time Favorite">${b.isAllTimeFavorite ? '♥' : '♡'}</button>
               </div>
               <div class="flex items-center gap-1">
                 ${b.wantToReread ? `<button type="button" data-action="reread-now" data-id="${escapeHTML(b.id)}" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-terracotta hover:bg-terracottaSoft transition">Start →</button>` : ''}
+                <button type="button" data-action="share-card" data-id="${escapeHTML(b.id)}" class="px-2 py-1 rounded-lg text-[11px] font-medium text-muted hover:text-espresso hover:bg-cream transition" title="Share Card">↗ Share</button>
+                <button type="button" data-action="find-similar" data-id="${escapeHTML(b.id)}" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-terracotta hover:bg-terracottaSoft transition">✨ Similar</button>
                 <button type="button" data-action="edit-book" data-id="${escapeHTML(b.id)}" class="px-2 py-1 rounded-lg text-[11px] font-medium text-muted hover:text-espresso hover:bg-cream transition">Edit</button>
                 <button type="button" data-action="delete-book" data-id="${escapeHTML(b.id)}" class="px-2 py-1 rounded-lg text-[11px] font-medium text-muted hover:text-red-700 hover:bg-red-50 transition">Delete</button>
               </div>
@@ -1230,6 +866,8 @@
         const digitalCount = total - printCount;
         const avg = total ? (books.reduce((s, b) => s + (Number(b.rating) || 0), 0) / total).toFixed(1) : '0.0';
         const rereadCount = books.filter(b => b.wantToReread).length;
+        const favCount = books.filter(b => b.isAllTimeFavorite).length;
+        const dnfCount = (window.dnfBooks || []).length;
 
         document.getElementById('statTotal').textContent = total;
         document.getElementById('statYearInline').textContent = `${c2025} in 2025 · ${c2026} in 2026`;
@@ -1238,42 +876,80 @@
         document.getElementById('statPrintBar').style.width = total ? `${(printCount / total) * 100}%` : '0%';
         document.getElementById('statDigitalBar').style.width = total ? `${(digitalCount / total) * 100}%` : '0%';
         document.getElementById('rereadCountBadge').textContent = rereadCount;
-
-        const topRated = [...books].sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0)).slice(0, 4);
-        document.getElementById('topRatedList').innerHTML = topRated.map(b => `
-          <div class="bg-cream/60 border border-borderWarm rounded-xl p-3">
-            <p class="font-serif font-semibold text-sm text-espresso truncate">${escapeHTML(b.title)}</p>
-            <p class="text-[11px] text-muted truncate">${escapeHTML(b.author)}</p>
-            <div class="mt-1">${renderStars(b.rating)}</div>
-          </div>
-        `).join('');
-
-        const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
-        const yF = document.getElementById('filterYear').value;
-        const cF = document.getElementById('filterMainCat').value;
-        const fF = document.getElementById('filterFormat').value;
-        const sort = document.getElementById('sortLibrary').value;
-
-        let filtered = books.filter(b => {
-          if (onlyReread && !b.wantToReread) return false;
-          if (yF === 'past' && !(b.year === null || b.year === undefined || b.year === '')) return false;
-          if (yF !== 'all' && yF !== 'past' && String(b.year) !== yF) return false;
-          if (cF !== 'all' && b.mainCategory !== cF) return false;
-          if (fF !== 'all' && b.format !== fF) return false;
-          if (q && !`${b.title} ${b.author} ${b.mainCategory} ${b.subCategory} ${b.notes || ''}`.toLowerCase().includes(q)) return false;
-          return true;
-        });
-
-        filtered.sort((a, b) => {
-          if (sort === 'rating_desc') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
-          if (sort === 'title_asc') return a.title.localeCompare(b.title);
-          if (sort === 'author_asc') return a.author.localeCompare(b.author);
-          return (Number(b.year) || 0) - (Number(a.year) || 0);
-        });
+        const favBadge = document.getElementById('favCountBadge');
+        if (favBadge) favBadge.textContent = favCount;
+        const dnfBadge = document.getElementById('dnfCountBadge');
+        if (dnfBadge) dnfBadge.textContent = dnfCount;
 
         const container = document.getElementById('libraryContainer');
-        if (!filtered.length) {
-          container.innerHTML = `<div class="bg-white border border-borderWarm rounded-2xl p-10 text-center text-sm text-muted">No books match your filters. Try adjusting your search or add a new book!</div>`;
+
+        // All-Time Favorites Shelf View
+        if (window.librarySubView === 'favorites') {
+          const favList = books.filter(b => b.isAllTimeFavorite);
+          if (!favList.length) {
+            container.innerHTML = `<div class="bg-white border border-borderWarm rounded-2xl p-10 text-center text-sm text-muted">Your All-Time Favorites shelf is empty. Tap the <strong>♡</strong> button on any book in your Library to crown your desert-island favorites.</div>`;
+            return;
+          }
+          container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${favList.map(renderBookCard).join('')}</div>`;
+          return;
+        }
+
+        // Popular Quote Vault View
+        if (window.librarySubView === 'quotes') {
+          const list = books.slice(0, 20);
+          container.innerHTML = `
+            <div class="bg-white border border-borderWarm rounded-2xl p-5 shadow-sm space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-serif text-xl font-bold text-espresso">❝ Popular Quote Vault</h3>
+                  <p class="text-xs text-muted">Tap <strong>✨ Popular Quote</strong> on any book to pull its best-known quote via Gemini.</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                ${list.map(b => `
+                  <div class="bg-cream/60 border border-borderWarm rounded-2xl p-4 flex flex-col justify-between gap-3">
+                    <div class="space-y-1.5">
+                      <p id="quote-text-${escapeHTML(b.id)}" class="font-serif italic text-sm text-espresso leading-relaxed">
+                        ${b.popularQuote ? `“${escapeHTML(b.popularQuote)}”` : (b.notes ? escapeHTML(b.notes) : 'No quote saved yet.')}
+                      </p>
+                      <p class="text-[11px] font-semibold text-muted">— ${escapeHTML(b.title)} · ${escapeHTML(b.author)}</p>
+                    </div>
+                    <div class="flex items-center justify-end gap-2">
+                      <button type="button" data-action="fetch-quote" data-id="${escapeHTML(b.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-terracottaSoft text-terracotta hover:bg-[#f2ded6] transition">✨ Popular Quote</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        // DNF Shelf View
+        if (window.librarySubView === 'dnf') {
+          const dnfList = window.dnfBooks || [];
+          if (!dnfList.length) {
+            container.innerHTML = `<div class="bg-white border border-borderWarm rounded-2xl p-10 text-center text-sm text-muted">Your DNF shelf is empty. When you stop a book in Currently Reading, tap <strong>⊘ DNF</strong> to log it here without deleting it.</div>`;
+            return;
+          }
+          container.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${dnfList.map(d => `
+                <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+                  <div class="space-y-1.5">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-700 border border-stone-200">Did Not Finish · p.${escapeHTML(d.stoppedPage || 0)}/${escapeHTML(d.totalPages || 0)}</span>
+                    <h4 class="font-serif text-lg font-bold text-espresso">${escapeHTML(d.title)}</h4>
+                    <p class="text-xs text-muted">${escapeHTML(d.author)}</p>
+                    ${d.reason ? `<p class="text-xs text-muted italic bg-cream/70 rounded-xl p-2.5 mt-1">“${escapeHTML(d.reason)}”</p>` : ''}
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-borderWarm/70">
+                    <button type="button" data-action="delete-dnf" data-id="${escapeHTML(d.id)}" class="px-2 py-1 text-[11px] font-medium text-muted hover:text-red-700 rounded-lg transition">Remove</button>
+                    <button type="button" data-action="resume-dnf" data-id="${escapeHTML(d.id)}" class="px-3 py-1 text-[11px] font-semibold text-terracotta hover:bg-terracottaSoft rounded-lg transition">Resume Reading →</button>
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          `;
           return;
         }
 
@@ -1329,9 +1005,9 @@
       }
 
       function renderCurrent() {
-        const container = document.getElementById('currentContainer');
-        if (!currentBooks.length) {
-          container.innerHTML = `<div class="lg:col-span-2 bg-white border border-borderWarm rounded-2xl p-10 text-center text-sm text-muted">Nothing on your nightstand right now. Search above or click <strong>+ Add Current Book</strong> to start one!</div>`;
+        const container = document.getElementById('libraryContainer');
+        if (!filtered.length) {
+          container.innerHTML = `<div class="bg-white border border-borderWarm rounded-2xl p-10 text-center text-sm text-muted">No books match your filters. Try adjusting your search or add a new book!</div>`;
           return;
         }
         container.innerHTML = currentBooks.map(b => {
@@ -1364,7 +1040,10 @@
               </div>
               ${b.notes ? `<p class="text-xs text-muted italic">${escapeHTML(b.notes)}</p>` : ''}
               <div class="pt-3 border-t border-borderWarm flex items-center justify-between gap-2">
-                <button type="button" data-action="delete-current" data-id="${escapeHTML(b.id)}" class="px-3 py-1.5 text-xs font-medium text-muted hover:text-red-700 hover:bg-red-50 rounded-xl transition">Remove</button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="delete-current" data-id="${escapeHTML(b.id)}" class="px-3 py-1.5 text-xs font-medium text-muted hover:text-red-700 hover:bg-red-50 rounded-xl transition">Remove</button>
+                  <button type="button" data-action="dnf-current" data-id="${escapeHTML(b.id)}" class="px-3 py-1.5 text-xs font-medium text-muted hover:text-espresso hover:bg-cream border border-borderWarm rounded-xl transition">⊘ DNF</button>
+                </div>
                 <button type="button" data-action="finish-current" data-id="${escapeHTML(b.id)}" class="px-4 py-1.5 text-xs font-semibold text-cream bg-sage hover:opacity-90 rounded-xl transition">✓ Finish &amp; Rate</button>
               </div>
             </article>
@@ -1695,6 +1374,32 @@
           }
         });
 
+        // Gemini API Key Modal (stored locally on device only)
+        const aiKeyModal = document.getElementById('aiKeyModal');
+        const aiKeyInput = document.getElementById('aiKeyInput');
+        const closeAiKeyModal = () => aiKeyModal.classList.add('hidden');
+        document.getElementById('openAiKeyModalBtn').addEventListener('click', () => {
+          dataMenu.classList.add('hidden');
+          aiKeyInput.value = getStoredGeminiKey();
+          aiKeyModal.classList.remove('hidden');
+        });
+        document.getElementById('closeAiKeyModalBtn').addEventListener('click', closeAiKeyModal);
+        document.getElementById('cancelAiKeyBtn').addEventListener('click', closeAiKeyModal);
+        document.getElementById('saveAiKeyBtn').addEventListener('click', () => {
+          const val = aiKeyInput.value.trim();
+          memoryFallback[GEMINI_KEY_STORAGE] = val;
+          try { window.localStorage.setItem(GEMINI_KEY_STORAGE, val); } catch (err) {}
+          closeAiKeyModal();
+          showToast(val ? 'Gemini API key saved on this device' : 'Gemini API key cleared');
+        });
+        document.getElementById('clearAiKeyBtn').addEventListener('click', () => {
+          aiKeyInput.value = '';
+          memoryFallback[GEMINI_KEY_STORAGE] = '';
+          try { window.localStorage.removeItem(GEMINI_KEY_STORAGE); } catch (err) {}
+          closeAiKeyModal();
+          showToast('Gemini API key cleared');
+        });
+
         // Export All Data (JSON)
         document.getElementById('exportJsonBtn').addEventListener('click', () => {
           dataMenu.classList.add('hidden');
@@ -1798,11 +1503,92 @@
         // Want to Re-read quick filter button
         document.getElementById('toggleRereadFilterBtn').addEventListener('click', () => {
           onlyReread = !onlyReread;
+          window.librarySubView = 'books';
           const btn = document.getElementById('toggleRereadFilterBtn');
           btn.className = onlyReread
             ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 border border-amber-300 text-amber-900 transition'
             : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white border border-borderWarm text-muted hover:text-espresso transition';
           renderLibrary();
+        });
+
+        // Quote Vault & DNF Shelf toggles
+        window.librarySubView = 'books';
+        try { window.dnfBooks = JSON.parse(localStorage.getItem('folio_dnf_v1') || '[]'); } catch (e) { window.dnfBooks = []; }
+        const saveDnf = () => { try { localStorage.setItem('folio_dnf_v1', JSON.stringify(window.dnfBooks || [])); } catch (e) {} };
+        const updateSubViewPills = () => {
+          const fBtn = document.getElementById('toggleFavoritesViewBtn');
+          const qBtn = document.getElementById('toggleQuotesViewBtn');
+          const dBtn = document.getElementById('toggleDnfViewBtn');
+          if (fBtn) {
+            fBtn.className = window.librarySubView === 'favorites'
+              ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 border border-rose-300 text-rose-800 transition'
+              : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white border border-borderWarm text-muted hover:text-espresso transition';
+          }
+          qBtn.className = window.librarySubView === 'quotes'
+            ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-terracottaSoft border border-terracotta/30 text-terracotta transition'
+            : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white border border-borderWarm text-muted hover:text-espresso transition';
+          dBtn.className = window.librarySubView === 'dnf'
+            ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-espresso border border-espresso text-cream transition'
+            : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white border border-borderWarm text-muted hover:text-espresso transition';
+        };
+        document.getElementById('toggleFavoritesViewBtn').addEventListener('click', () => {
+          window.librarySubView = window.librarySubView === 'favorites' ? 'books' : 'favorites';
+          updateSubViewPills();
+          renderLibrary();
+        });
+        document.getElementById('toggleQuotesViewBtn').addEventListener('click', () => {
+          window.librarySubView = window.librarySubView === 'quotes' ? 'books' : 'quotes';
+          updateSubViewPills();
+          renderLibrary();
+        });
+        document.getElementById('toggleDnfViewBtn').addEventListener('click', () => {
+          window.librarySubView = window.librarySubView === 'dnf' ? 'books' : 'dnf';
+          updateSubViewPills();
+          renderLibrary();
+        });
+
+        // Shareable Book Card modal listeners
+        const shareModal = document.getElementById('shareCardModal');
+        const closeShare = () => shareModal.classList.add('hidden');
+        document.getElementById('closeShareCardBtn').addEventListener('click', closeShare);
+        document.getElementById('cancelShareCardBtn').addEventListener('click', closeShare);
+        document.getElementById('downloadShareCardBtn').addEventListener('click', () => {
+          const canvas = document.getElementById('shareCardCanvas');
+          const a = document.createElement('a');
+          a.download = `folio-book-card.png`;
+          a.href = canvas.toDataURL('image/png');
+          a.click();
+          showToast('Book card downloaded!');
+        });
+
+        // DNF modal listeners
+        const dnfModal = document.getElementById('dnfModal');
+        const closeDnf = () => dnfModal.classList.add('hidden');
+        document.getElementById('closeDnfModalBtn').addEventListener('click', closeDnf);
+        document.getElementById('cancelDnfModalBtn').addEventListener('click', closeDnf);
+        document.getElementById('confirmDnfBtn').addEventListener('click', () => {
+          const cid = document.getElementById('dnfBookId').value;
+          const b = currentBooks.find(x => x.id === cid);
+          if (b) {
+            window.dnfBooks = window.dnfBooks || [];
+            window.dnfBooks.unshift({
+              id: `dnf-${Date.now()}`,
+              title: b.title,
+              author: b.author,
+              mainCategory: b.mainCategory,
+              subCategory: b.subCategory,
+              format: b.format,
+              stoppedPage: b.currentPage,
+              totalPages: b.totalPages,
+              reason: document.getElementById('dnfReasonInput').value.trim()
+            });
+            saveDnf();
+            currentBooks = currentBooks.filter(x => x.id !== cid);
+            saveAllData();
+            renderCurrent();
+            showToast(`Moved “${b.title}” to DNF Shelf`);
+          }
+          closeDnf();
         });
 
         // Past / Unknown year checkbox in modal
@@ -1837,6 +1623,46 @@
         };
         document.getElementById('titleInput').addEventListener('input', runAutoDetect);
         document.getElementById('authorInput').addEventListener('input', runAutoDetect);
+
+        // AI Auto-Categorize button in Add/Edit Book modal
+        document.getElementById('aiCategorizeBtn').addEventListener('click', async () => {
+          const title = document.getElementById('titleInput').value.trim();
+          const author = document.getElementById('authorInput').value.trim();
+          if (!title) {
+            showToast('Enter a book title first', 'error');
+            return;
+          }
+          const btn = document.getElementById('aiCategorizeBtn');
+          const badge = document.getElementById('autoCatBadge');
+          btn.disabled = true;
+          btn.textContent = 'Thinking...';
+          badge.textContent = 'Asking Gemini...';
+          try {
+            const schema = {
+              type: 'OBJECT',
+              properties: {
+                mainCategory: { type: 'STRING', enum: CATEGORIES },
+                subCategory: { type: 'STRING' }
+              },
+              required: ['mainCategory', 'subCategory']
+            };
+            const prompt = `Categorize the book "${title}"${author ? ` by ${author}` : ''}. Choose mainCategory strictly from [${CATEGORIES.join(', ')}] and provide a concise 1-3 word subCategory (e.g., "Thriller", "Business & Tech", "Soccer & Tactics", "Military", "Sci-Fi", "History").`;
+            const res = await callGeminiStructured(prompt, schema);
+            if (res && res.mainCategory) {
+              document.getElementById('mainCatSelect').value = res.mainCategory;
+              document.getElementById('subCatInput').value = res.subCategory || 'General';
+              badge.textContent = `AI: ${res.mainCategory} · ${res.subCategory || 'General'}`;
+              manualOverride = true;
+              showToast(`Categorized as ${res.mainCategory} · ${res.subCategory}`);
+            }
+          } catch (err) {
+            badge.textContent = 'AI unavailable';
+            showToast('Could not reach Gemini right now', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '✨ AI Categorize';
+          }
+        });
 
         // Currently Reading tab & modal buttons
         const closeCurrentModal = () => document.getElementById('currentModal').classList.add('hidden');
@@ -1974,13 +1800,267 @@
           showToast('Restored all recommendations');
         });
 
-        // 2026 Reading Goal input
-        document.getElementById('goalInput').addEventListener('input', e => {
-          const val = parseInt(e.target.value, 10);
-          if (val >= 1 && val <= 500) {
-            goal2026 = val;
+        // Generate personalized AI Book Recommendations
+        document.getElementById('generateAiRecsBtn').addEventListener('click', async () => {
+          const btn = document.getElementById('generateAiRecsBtn');
+          btn.disabled = true;
+          btn.textContent = '✨ Thinking...';
+          try {
+            const historySummary = books.slice(0, 20).map(b =>
+              `- "${b.title}" by ${b.author} (${b.rating}/5 stars${b.isAllTimeFavorite ? ', ALL-TIME FAVORITE ♥' : ''}, ${b.mainCategory}/${b.subCategory})${b.notes ? ` — Notes: ${b.notes}` : ''}`
+            ).join('\n');
+            const excludeTitles = [...books, ...shortlist, ...currentBooks].map(b => b.title).join(', ');
+            const schema = {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  title: { type: 'STRING' },
+                  author: { type: 'STRING' },
+                  mainCategory: { type: 'STRING', enum: CATEGORIES },
+                  subCategory: { type: 'STRING' },
+                  reason: { type: 'STRING' }
+                },
+                required: ['title', 'author', 'mainCategory', 'subCategory', 'reason']
+              }
+            };
+            const prompt = `Based on this reader's library and ratings (give extra weight to any books marked ALL-TIME FAVORITE ♥):\n${historySummary}\n\nRecommend 6 books they have NOT read or shortlisted yet. Exclude these titles: ${excludeTitles}. For each book, choose mainCategory strictly from [${CATEGORIES.join(', ')}], give a concise subCategory, and a short personalized 1-sentence reason referencing their taste.`;
+            const picks = await callGeminiStructured(prompt, schema);
+            if (Array.isArray(picks) && picks.length) {
+              aiRecommendations = picks.map((p, i) => ({
+                id: `ai-${Date.now()}-${i}`,
+                title: p.title,
+                author: p.author,
+                mainCategory: CATEGORIES.includes(p.mainCategory) ? p.mainCategory : 'Nonfiction',
+                subCategory: p.subCategory || 'General',
+                format: 'Print',
+                reason: p.reason || 'Recommended for you by Gemini',
+                isAi: true
+              }));
+              renderForYou();
+              updateNavBadges();
+              showToast(`Added ${aiRecommendations.length} fresh AI picks!`);
+            }
+          } catch (err) {
+            showToast('Could not generate AI picks right now', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '✨ Generate AI Picks';
+          }
+        });
+
+        // 1) AI Generate Summary / Key Takeaways in Add/Edit/Finish Book Modal
+        document.getElementById('aiSummaryBtn').addEventListener('click', async () => {
+          const title = document.getElementById('titleInput').value.trim();
+          const author = document.getElementById('authorInput').value.trim();
+          if (!title) {
+            showToast('Enter a book title first', 'error');
+            return;
+          }
+          const btn = document.getElementById('aiSummaryBtn');
+          btn.disabled = true;
+          btn.textContent = 'Summarizing...';
+          try {
+            const schema = {
+              type: 'OBJECT',
+              properties: {
+                takeaways: { type: 'ARRAY', items: { type: 'STRING' } }
+              },
+              required: ['takeaways']
+            };
+            const prompt = `Give 4 concise, spoiler-free key takeaways for the book "${title}"${author ? ` by ${author}` : ''}. Keep each takeaway to one punchy sentence.`;
+            const res = await callGeminiStructured(prompt, schema);
+            if (res && Array.isArray(res.takeaways) && res.takeaways.length) {
+              const bullets = res.takeaways.map(t => `• ${t}`).join('\n');
+              const notesEl = document.getElementById('notesInput');
+              notesEl.value = notesEl.value.trim() ? `${notesEl.value.trim()}\n\n${bullets}` : bullets;
+              showToast('Added key takeaways to Notes');
+            }
+          } catch (err) {
+            showToast('Could not generate summary right now', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '✨ Generate Summary';
+          }
+        });
+
+        // 2) AI Mood Picker ("Ask My Shortlist")
+        document.getElementById('aiMoodBtn').addEventListener('click', async () => {
+          const mood = document.getElementById('aiMoodInput').value.trim();
+          if (!shortlist.length) {
+            showToast('Add a book to your Shortlist first!', 'error');
+            return;
+          }
+          if (!mood) {
+            showToast('Describe your mood or vibe first', 'error');
+            return;
+          }
+          const btn = document.getElementById('aiMoodBtn');
+          const resultEl = document.getElementById('aiMoodResult');
+          btn.disabled = true;
+          btn.textContent = 'Picking...';
+          try {
+            const listStr = shortlist.map(s => `- ID:${s.id} | "${s.title}" by ${s.author} (${s.mainCategory}/${s.subCategory}) ${s.notes || ''}`).join('\n');
+            const schema = {
+              type: 'OBJECT',
+              properties: {
+                id: { type: 'STRING' },
+                reason: { type: 'STRING' }
+              },
+              required: ['id', 'reason']
+            };
+            const prompt = `The user says: "${mood}". Pick the SINGLE best match from their Shortlist:\n${listStr}\nReturn its exact ID and a crisp 1-sentence reason why it fits their mood.`;
+            const pick = await callGeminiStructured(prompt, schema);
+            const item = shortlist.find(s => s.id === pick.id) || shortlist[0];
+            resultEl.innerHTML = `
+              <div>
+                <p class="font-semibold text-espresso">Best match: <span class="font-serif">${escapeHTML(item.title)}</span> by ${escapeHTML(item.author)}</p>
+                <p class="text-muted mt-0.5">${escapeHTML(pick.reason)}</p>
+              </div>
+              <button type="button" data-action="start-shortlist" data-id="${escapeHTML(item.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-terracotta text-cream hover:bg-terracottaDark transition shrink-0">Start Reading</button>
+            `;
+            resultEl.classList.remove('hidden');
+          } catch (err) {
+            showToast('Could not pick a book right now', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Pick For Me';
+          }
+        });
+
+        // 3) AI Quick-Add from Messy Text
+        const messyModal = document.getElementById('messyAddModal');
+        const closeMessy = () => messyModal.classList.add('hidden');
+        document.getElementById('openMessyAddBtn').addEventListener('click', () => {
+          document.getElementById('messyAddInput').value = '';
+          messyModal.classList.remove('hidden');
+        });
+        document.getElementById('closeMessyAddBtn').addEventListener('click', closeMessy);
+        document.getElementById('cancelMessyAddBtn').addEventListener('click', closeMessy);
+        document.getElementById('submitMessyAddBtn').addEventListener('click', async () => {
+          const text = document.getElementById('messyAddInput').value.trim();
+          if (!text) return;
+          const btn = document.getElementById('submitMessyAddBtn');
+          btn.disabled = true;
+          btn.textContent = 'Parsing...';
+          try {
+            const schema = {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  title: { type: 'STRING' },
+                  author: { type: 'STRING' },
+                  mainCategory: { type: 'STRING', enum: CATEGORIES },
+                  subCategory: { type: 'STRING' }
+                },
+                required: ['title', 'author', 'mainCategory', 'subCategory']
+              }
+            };
+            const prompt = `Extract every book mentioned in this text. Infer the author if omitted, pick mainCategory strictly from [${CATEGORIES.join(', ')}], and give a concise subCategory:\n\n"${text}"`;
+            const parsed = await callGeminiStructured(prompt, schema);
+            if (Array.isArray(parsed) && parsed.length) {
+              let added = 0;
+              parsed.forEach((b, i) => {
+                if (!shortlist.some(s => s.title.toLowerCase() === (b.title || '').toLowerCase())) {
+                  shortlist.unshift({
+                    id: `sl-${Date.now()}-${i}`,
+                    title: b.title,
+                    author: b.author || 'Unknown Author',
+                    mainCategory: CATEGORIES.includes(b.mainCategory) ? b.mainCategory : 'Nonfiction',
+                    subCategory: b.subCategory || 'General',
+                    priority: 'Medium',
+                    format: 'Print',
+                    notes: 'Added from text via AI'
+                  });
+                  added++;
+                }
+              });
+              saveAllData();
+              renderShortlist();
+              updateNavBadges();
+              closeMessy();
+              showToast(`Added ${added} ${added === 1 ? 'book' : 'books'} to Shortlist!`);
+            } else {
+              showToast('No books found in that text', 'error');
+            }
+          } catch (err) {
+            showToast('Could not parse text right now', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '✨ Parse & Add';
+          }
+        });
+
+        // 4) AI Reading DNA / Analyze My Taste in Stats & Insights
+        document.getElementById('aiTasteBtn').addEventListener('click', async () => {
+          const btn = document.getElementById('aiTasteBtn');
+          const out = document.getElementById('aiTasteResult');
+          btn.disabled = true;
+          btn.textContent = 'Analyzing...';
+          try {
+            const summary = books.map(b => `- "${b.title}" by ${b.author} (${b.rating}/5, ${b.mainCategory}/${b.subCategory}) ${b.notes || ''}`).join('\n');
+            const schema = {
+              type: 'OBJECT',
+              properties: {
+                archetype: { type: 'STRING' },
+                lovePattern: { type: 'STRING' },
+                blindSpot: { type: 'STRING' }
+              },
+              required: ['archetype', 'lovePattern', 'blindSpot']
+            };
+            const prompt = `Analyze this reader's library like a fun, sharp Spotify Wrapped:\n${summary}\nReturn: "archetype" (a catchy 2-4 word reader title + 1 sentence), "lovePattern" (what makes them give high ratings), and "blindSpot" (1-2 genres/styles they rarely read that might surprise them).`;
+            const res = await callGeminiStructured(prompt, schema);
+            out.innerHTML = `
+              <div class="bg-cream/60 border border-borderWarm rounded-2xl p-4 space-y-1">
+                <p class="text-[10px] font-semibold text-terracotta uppercase tracking-wider">Reader Archetype</p>
+                <p class="text-xs text-espresso leading-relaxed">${escapeHTML(res.archetype)}</p>
+              </div>
+              <div class="bg-cream/60 border border-borderWarm rounded-2xl p-4 space-y-1">
+                <p class="text-[10px] font-semibold text-sage uppercase tracking-wider">What Earns 5 Stars</p>
+                <p class="text-xs text-espresso leading-relaxed">${escapeHTML(res.lovePattern)}</p>
+              </div>
+              <div class="bg-cream/60 border border-borderWarm rounded-2xl p-4 space-y-1">
+                <p class="text-[10px] font-semibold text-muted uppercase tracking-wider">Blind Spot to Explore</p>
+                <p class="text-xs text-espresso leading-relaxed">${escapeHTML(res.blindSpot)}</p>
+              </div>
+            `;
+            out.classList.remove('hidden');
+            showToast('Reading DNA ready!');
+          } catch (err) {
+            showToast('Could not analyze taste right now', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '✨ Analyze My Taste';
+          }
+        });
+
+        // 5) Find Similar Books modal close
+        document.getElementById('closeSimilarModalBtn').addEventListener('click', () => {
+          document.getElementById('similarModal').classList.add('hidden');
+        });
+        window.__folioSimilarTemp = [];
+        document.getElementById('similarModalBody').addEventListener('click', e => {
+          const b = e.target.closest('[data-sim-idx]');
+          if (!b) return;
+          const rec = window.__folioSimilarTemp[Number(b.dataset.simIdx)];
+          if (!rec) return;
+          if (!shortlist.some(s => s.title.toLowerCase() === rec.title.toLowerCase())) {
+            shortlist.unshift({
+              id: `sl-${Date.now()}`,
+              title: rec.title,
+              author: rec.author,
+              mainCategory: CATEGORIES.includes(rec.mainCategory) ? rec.mainCategory : 'Nonfiction',
+              subCategory: rec.subCategory || 'General',
+              priority: 'Medium',
+              format: 'Print',
+              notes: rec.reason
+            });
             saveAllData();
-            renderStats();
+            updateNavBadges();
+            showToast(`Added “${rec.title}” to Shortlist`);
+            b.disabled = true;
+            b.textContent = '✓ Shortlisted';
           }
         });
 
@@ -2147,6 +2227,14 @@
               renderLibrary();
               showToast(b.wantToReread ? `Flagged “${b.title}” to re-read` : `Removed re-read flag`);
             }
+          } else if (action === 'toggle-favorite') {
+            const b = books.find(x => x.id === id);
+            if (b) {
+              b.isAllTimeFavorite = !b.isAllTimeFavorite;
+              saveAllData();
+              renderLibrary();
+              showToast(b.isAllTimeFavorite ? `♥ Added “${b.title}” to All-Time Favorites` : `Removed from All-Time Favorites`);
+            }
           } else if (action === 'reread-now') {
             const b = books.find(x => x.id === id);
             if (b) {
@@ -2168,6 +2256,145 @@
             }
           } else if (action === 'edit-book') {
             openEditModal(id);
+          } else if (action === 'share-card') {
+            const b = books.find(x => x.id === id);
+            if (!b) return;
+            const canvas = document.getElementById('shareCardCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FAF6F0';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#231C18';
+            ctx.fillRect(36, 36, canvas.width - 72, canvas.height - 72);
+            ctx.fillStyle = '#FAF6F0';
+            ctx.font = 'bold 26px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('FOLIO', canvas.width / 2, 110);
+            ctx.fillStyle = '#C25E3E';
+            ctx.font = '600 18px sans-serif';
+            ctx.fillText((b.mainCategory || 'BOOK').toUpperCase(), canvas.width / 2, 155);
+            ctx.fillStyle = '#FAF6F0';
+            ctx.font = 'bold 42px Georgia, serif';
+            const titleLines = b.title.length > 24 ? [b.title.slice(0, 24), b.title.slice(24, 48)] : [b.title];
+            titleLines.forEach((ln, i) => ctx.fillText(ln.trim(), canvas.width / 2, 260 + i * 52));
+            ctx.fillStyle = '#E6DDD2';
+            ctx.font = '24px sans-serif';
+            ctx.fillText(`by ${b.author}`, canvas.width / 2, 370);
+            ctx.fillStyle = '#F59E0B';
+            ctx.font = '44px sans-serif';
+            ctx.fillText('★'.repeat(Math.round(Number(b.rating) || 0)) + '☆'.repeat(5 - Math.round(Number(b.rating) || 0)), canvas.width / 2, 455);
+            ctx.fillStyle = '#E6DDD2';
+            ctx.font = 'italic 20px Georgia, serif';
+            const quoteText = (b.popularQuote || b.notes || 'Read & tracked in Folio').slice(0, 110);
+            ctx.fillText(`“${quoteText}”`, canvas.width / 2, 560, canvas.width - 140);
+            ctx.fillStyle = '#9C8F84';
+            ctx.font = '16px sans-serif';
+            ctx.fillText(b.year ? `Finished ${b.year}` : 'Past Read', canvas.width / 2, 670);
+            document.getElementById('shareCardModal').classList.remove('hidden');
+          } else if (action === 'fetch-quote') {
+            const b = books.find(x => x.id === id);
+            if (!b) return;
+            const target = document.getElementById(`quote-text-${b.id}`);
+            if (target) target.textContent = 'Finding popular quote...';
+            (async () => {
+              try {
+                const schema = {
+                  type: 'OBJECT',
+                  properties: { quote: { type: 'STRING' } },
+                  required: ['quote']
+                };
+                const res = await callGeminiStructured(
+                  `Provide one of the most popular, best-known exact quotes from the book "${b.title}" by ${b.author}. Return just the quote text with no extra commentary.`,
+                  schema
+                );
+                if (res && res.quote) {
+                  b.popularQuote = res.quote;
+                  saveAllData();
+                  if (target) target.textContent = `“${res.quote}”`;
+                  showToast('Saved popular quote!');
+                }
+              } catch (err) {
+                if (target) target.textContent = 'Could not fetch quote right now.';
+                showToast('Add your Gemini API key in Data menu', 'error');
+              }
+            })();
+          } else if (action === 'dnf-current') {
+            const b = currentBooks.find(x => x.id === id);
+            if (b) {
+              document.getElementById('dnfBookId').value = b.id;
+              document.getElementById('dnfBookLabel').textContent = `Stopping “${b.title}” by ${b.author} at page ${b.currentPage} of ${b.totalPages}.`;
+              document.getElementById('dnfReasonInput').value = '';
+              document.getElementById('dnfModal').classList.remove('hidden');
+            }
+          } else if (action === 'delete-dnf') {
+            window.dnfBooks = (window.dnfBooks || []).filter(x => x.id !== id);
+            saveDnf();
+            renderLibrary();
+            showToast('Removed from DNF Shelf');
+          } else if (action === 'resume-dnf') {
+            const d = (window.dnfBooks || []).find(x => x.id === id);
+            if (d) {
+              window.dnfBooks = window.dnfBooks.filter(x => x.id !== id);
+              saveDnf();
+              currentBooks.unshift({
+                id: `cur-${Date.now()}`,
+                title: d.title,
+                author: d.author,
+                mainCategory: d.mainCategory,
+                subCategory: d.subCategory,
+                format: d.format || 'Print',
+                currentPage: d.stoppedPage || 0,
+                totalPages: d.totalPages || 320,
+                startedDate: new Date().toISOString().slice(0, 10),
+                notes: d.reason ? `Resumed (prev: ${d.reason})` : ''
+              });
+              saveAllData();
+              switchTab('current');
+              showToast(`Resumed “${d.title}”`);
+            }
+          } else if (action === 'find-similar') {
+            const b = books.find(x => x.id === id);
+            if (!b) return;
+            const modal = document.getElementById('similarModal');
+            const body = document.getElementById('similarModalBody');
+            document.getElementById('similarModalTitle').textContent = `Because you read “${b.title}”`;
+            body.innerHTML = `<div class="py-6 text-center text-sm text-muted">Asking Gemini for 3 similar books...</div>`;
+            modal.classList.remove('hidden');
+            (async () => {
+              try {
+                const schema = {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      title: { type: 'STRING' },
+                      author: { type: 'STRING' },
+                      mainCategory: { type: 'STRING', enum: CATEGORIES },
+                      subCategory: { type: 'STRING' },
+                      reason: { type: 'STRING' }
+                    },
+                    required: ['title', 'author', 'mainCategory', 'subCategory', 'reason']
+                  }
+                };
+                const exclude = books.map(x => x.title).join(', ');
+                const picks = await callGeminiStructured(
+                  `Suggest 3 books very similar in pacing, style, or theme to "${b.title}" by ${b.author}. Exclude: ${exclude}. Pick mainCategory from [${CATEGORIES.join(', ')}] and give a 1-sentence reason.`,
+                  schema
+                );
+                window.__folioSimilarTemp = Array.isArray(picks) ? picks : [];
+                body.innerHTML = window.__folioSimilarTemp.map((p, idx) => `
+                  <div class="bg-cream/60 border border-borderWarm rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <p class="font-serif font-bold text-espresso">${escapeHTML(p.title)}</p>
+                      <p class="text-[11px] text-muted">${escapeHTML(p.author)} · ${escapeHTML(p.mainCategory)}</p>
+                      <p class="text-xs text-terracotta mt-1">${escapeHTML(p.reason)}</p>
+                    </div>
+                    <button type="button" data-sim-idx="${idx}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso text-cream hover:bg-espressoSoft transition shrink-0">+ Shortlist</button>
+                  </div>
+                `).join('') || `<p class="text-sm text-muted text-center py-4">No suggestions found.</p>`;
+              } catch (err) {
+                body.innerHTML = `<p class="text-sm text-red-700 text-center py-4">Could not reach Gemini right now. Make sure your API key is saved in Data → ✨ Gemini API Key.</p>`;
+              }
+            })();
           } else if (action === 'delete-book') {
             const b = books.find(x => x.id === id);
             if (b) openConfirm('Delete Book', `Remove “${b.title}” from your Library?`, () => { books = books.filter(x => x.id !== id); saveAllData(); renderLibrary(); showToast('Book removed'); });
@@ -2214,17 +2441,17 @@
           } else if (action === 'foryou-dismiss') {
             if (!dismissedForYou.includes(id)) { dismissedForYou.push(id); saveAllData(); renderForYou(); showToast('Recommendation hidden'); }
           } else if (action === 'foryou-shortlist') {
-            const rec = FOR_YOU_CATALOG.find(x => x.id === id);
+            const rec = [...aiRecommendations, ...FOR_YOU_CATALOG].find(x => x.id === id);
             if (rec && !shortlist.some(s => s.title.toLowerCase() === rec.title.toLowerCase())) {
-              shortlist.unshift({ id: `sl-${Date.now()}`, title: rec.title, author: rec.author, mainCategory: rec.mainCategory, subCategory: rec.subCategory, priority: 'High', format: rec.format, notes: 'From For You' });
+              shortlist.unshift({ id: `sl-${Date.now()}`, title: rec.title, author: rec.author, mainCategory: rec.mainCategory, subCategory: rec.subCategory, priority: 'High', format: rec.format, notes: rec.reason || 'From For You' });
               saveAllData();
               renderForYou();
               showToast(`Added “${rec.title}” to Shortlist`);
             }
           } else if (action === 'foryou-start') {
-            const rec = FOR_YOU_CATALOG.find(x => x.id === id);
+            const rec = [...aiRecommendations, ...FOR_YOU_CATALOG].find(x => x.id === id);
             if (rec) {
-              currentBooks.unshift({ id: `cur-${Date.now()}`, title: rec.title, author: rec.author, mainCategory: rec.mainCategory, subCategory: rec.subCategory, format: rec.format, currentPage: 0, totalPages: 340, startedDate: new Date().toISOString().slice(0, 10), notes: 'Started from For You' });
+              currentBooks.unshift({ id: `cur-${Date.now()}`, title: rec.title, author: rec.author, mainCategory: rec.mainCategory, subCategory: rec.subCategory, format: rec.format, currentPage: 0, totalPages: 340, startedDate: new Date().toISOString().slice(0, 10), notes: rec.reason || 'Started from For You' });
               saveAllData();
               switchTab('current');
               showToast(`Started “${rec.title}”`);
@@ -2348,3 +2575,4 @@
   </script>
 </body>
 </html>
+```
