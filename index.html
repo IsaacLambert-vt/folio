@@ -151,6 +151,7 @@
 
       <!-- Library Grid -->
       <div id="libraryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="libraryOpenLibResults" class="hidden bg-white/90 border border-borderWarm rounded-2xl p-4 shadow-sm space-y-3"></div>
     </section>
 
     <!-- ================= TAB: CURRENTLY READING ================= -->
@@ -255,6 +256,15 @@
       <form id="bookForm" class="space-y-3">
         <input type="hidden" id="bfId" />
         <input type="hidden" id="bfStatus" value="read" />
+
+        <div class="p-3 rounded-xl bg-cream/80 border border-borderWarm space-y-2">
+          <label class="block text-[11px] font-semibold text-muted uppercase tracking-wider">Search Open Library to auto-fill</label>
+          <div class="flex gap-2">
+            <input id="bfSearchInput" type="search" placeholder="Search title or author…" class="flex-1 px-3 py-1.5 rounded-lg border border-borderWarm bg-white text-xs focus:outline-none focus:ring-2 focus:ring-terracotta/30" />
+            <button type="button" id="bfSearchBtn" class="px-3 py-1.5 rounded-lg bg-espresso text-cream text-xs font-semibold hover:bg-espresso/90 shrink-0">Search</button>
+          </div>
+          <div id="bfSearchResults" class="hidden max-h-40 overflow-y-auto space-y-1.5 pt-1"></div>
+        </div>
 
         <div>
           <label class="block text-xs font-semibold text-espresso mb-1">Title *</label>
@@ -894,6 +904,8 @@
 
     function openBookModal({ status = 'read', book = null } = {}) {
       document.getElementById('bookForm').reset();
+      document.getElementById('bfSearchResults').classList.add('hidden');
+      document.getElementById('bfSearchResults').innerHTML = '';
       document.getElementById('bfId').value = book?.id || '';
       document.getElementById('bfStatus').value = status;
       document.getElementById('bfTitle').value = book?.title || '';
@@ -986,6 +998,57 @@
     document.getElementById('searchInput').addEventListener('input', renderLibrary);
     document.getElementById('categoryFilter').addEventListener('change', renderLibrary);
     document.getElementById('sortSelect').addEventListener('change', renderLibrary);
+
+    // Also search Open Library directly from the Library search bar
+    let librarySearchTimer = null;
+    document.getElementById('searchInput').addEventListener('input', () => {
+      clearTimeout(librarySearchTimer);
+      const q = document.getElementById('searchInput').value.trim();
+      const box = document.getElementById('libraryOpenLibResults');
+      if (q.length < 3) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      librarySearchTimer = setTimeout(async () => {
+        box.classList.remove('hidden');
+        box.innerHTML = `<p class="text-xs text-muted">Searching Open Library for “${escapeHTML(q)}”…</p>`;
+        try {
+          const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6`);
+          const data = await res.json();
+          const docs = data.docs || [];
+          if (!docs.length) {
+            box.innerHTML = `<p class="text-xs text-muted">No Open Library matches for “${escapeHTML(q)}”.</p>`;
+            return;
+          }
+          box.innerHTML = `
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold uppercase tracking-wider text-muted">Open Library Results for “${escapeHTML(q)}”</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${docs.map(d => {
+                const title = d.title || 'Untitled';
+                const author = (d.author_name && d.author_name[0]) || 'Unknown Author';
+                const pages = d.number_of_pages_median || 300;
+                const cover = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '';
+                return `
+                  <div class="p-2.5 rounded-xl bg-cream/70 border border-borderWarm flex gap-2.5 items-center justify-between">
+                    <div class="flex gap-2.5 items-center min-w-0">
+                      ${cover ? `<img src="${cover}" alt="" class="w-9 h-13 object-cover rounded border border-borderWarm shrink-0" />` : ''}
+                      <div class="min-w-0">
+                        <p class="text-xs font-semibold text-espresso truncate">${escapeHTML(title)}</p>
+                        <p class="text-[11px] text-muted truncate">${escapeHTML(author)}</p>
+                      </div>
+                    </div>
+                    <button type="button" data-action="discover-add" data-title="${escapeHTML(title)}" data-author="${escapeHTML(author)}" data-pages="${escapeHTML(pages)}" class="px-2 py-1 rounded-lg bg-terracottaSoft text-terracotta text-[10px] font-semibold hover:bg-terracotta hover:text-white transition shrink-0">+ Queue</button>
+                  </div>`;
+              }).join('')}
+            </div>`;
+        } catch (err) {
+          box.innerHTML = `<p class="text-xs text-rose-600">Could not reach Open Library right now.</p>`;
+        }
+      }, 450);
+    });
 
     document.getElementById('headerPrimaryBtn').addEventListener('click', () => {
       openBookModal({ status: activeTab === 'shortlist' ? 'shortlist' : activeTab === 'reading' ? 'reading' : 'read' });
@@ -1168,7 +1231,7 @@
     });
 
     // Discover (Open Library Search)
-    document.getElementById('discoverSearchBtn').addEventListener('click', async () => {
+    async function runDiscoverSearch() {
       const q = document.getElementById('discoverQuery').value.trim();
       const box = document.getElementById('discoverResults');
       if (!q) return;
@@ -1196,6 +1259,44 @@
       } catch (err) {
         box.innerHTML = `<p class="text-sm text-rose-600 col-span-full">Search failed. Check your connection.</p>`;
       }
+    }
+    document.getElementById('discoverSearchBtn').addEventListener('click', runDiscoverSearch);
+    document.getElementById('discoverQuery').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); runDiscoverSearch(); }
+    });
+
+    // Quick Open Library Search inside Add Book Modal
+    async function runModalBookSearch() {
+      const q = document.getElementById('bfSearchInput').value.trim();
+      const box = document.getElementById('bfSearchResults');
+      if (!q) return;
+      box.classList.remove('hidden');
+      box.innerHTML = `<p class="text-xs text-muted py-1">Searching Open Library…</p>`;
+      try {
+        const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6`);
+        const data = await res.json();
+        const docs = data.docs || [];
+        box.innerHTML = docs.length ? docs.map(d => {
+          const title = d.title || 'Untitled';
+          const author = (d.author_name && d.author_name[0]) || 'Unknown Author';
+          const pages = d.number_of_pages_median || '';
+          const year = d.first_publish_year || '';
+          return `
+            <button type="button" data-action="modal-autofill" data-title="${escapeHTML(title)}" data-author="${escapeHTML(author)}" data-pages="${escapeHTML(pages)}" class="w-full text-left px-2.5 py-2 rounded-lg bg-white hover:bg-terracottaSoft/50 border border-borderWarm transition flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-espresso truncate">${escapeHTML(title)}</p>
+                <p class="text-[11px] text-muted truncate">${escapeHTML(author)}${year ? ` · ${year}` : ''}</p>
+              </div>
+              <span class="text-[10px] font-semibold text-terracotta shrink-0">Use →</span>
+            </button>`;
+        }).join('') : `<p class="text-xs text-muted py-1">No matches found.</p>`;
+      } catch (err) {
+        box.innerHTML = `<p class="text-xs text-rose-600 py-1">Search failed. Check your connection.</p>`;
+      }
+    }
+    document.getElementById('bfSearchBtn').addEventListener('click', runModalBookSearch);
+    document.getElementById('bfSearchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); runModalBookSearch(); }
     });
 
     // Delegated Actions
@@ -1306,6 +1407,12 @@
         state.shortlist.unshift({ id: uid(), title: btn.dataset.title, author: btn.dataset.author, createdAt: Date.now() });
         await persistState();
         showToast(`Added “${btn.dataset.title}” to Shortlist!`, 'success');
+      } else if (action === 'modal-autofill') {
+        document.getElementById('bfTitle').value = btn.dataset.title || '';
+        document.getElementById('bfAuthor').value = btn.dataset.author || '';
+        if (btn.dataset.pages) document.getElementById('bfTotalPages').value = btn.dataset.pages;
+        document.getElementById('bfSearchResults').classList.add('hidden');
+        showToast(`Auto-filled “${btn.dataset.title}”!`, 'success');
       } else if (action === 'add-ai-pick') {
         const p = state.aiPicks[Number(btn.dataset.idx)];
         if (!p) return;
