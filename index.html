@@ -150,7 +150,7 @@
     <section id="tab-reading" class="tab-panel hidden space-y-5 animate-fade">
       <div>
         <h2 class="font-serif text-xl sm:text-2xl font-bold text-espresso">Currently Reading</h2>
-        <p class="text-xs text-muted">Jump into Google Books to read, or mark finished when you turn the last page.</p>
+        <p class="text-xs text-muted">Jump into Play Books to read, jot down notes & quotes as you go, or mark finished when you turn the last page.</p>
       </div>
       <div id="readingList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
@@ -482,6 +482,38 @@
     </div>
   </div>
 
+  <!-- ================= MODAL: READING NOTES ================= -->
+  <div id="readingNotesModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white border border-borderWarm rounded-2xl w-full max-w-lg max-h-[88vh] flex flex-col shadow-xl p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta">Reading Notes & Quotes</p>
+          <h3 id="rnModalTitle" class="font-serif text-xl font-bold text-espresso leading-snug truncate"></h3>
+          <p id="rnModalAuthor" class="text-xs text-muted truncate"></p>
+        </div>
+        <button type="button" data-close-modal="readingNotesModal" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-muted shrink-0">✕</button>
+      </div>
+
+      <form id="rnForm" class="space-y-2.5 bg-cream/60 border border-borderWarm rounded-xl p-3">
+        <div class="flex items-center gap-2">
+          <button type="button" data-rn-type="note" class="rn-type-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-espresso text-cream transition">Note</button>
+          <button type="button" data-rn-type="quote" class="rn-type-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white text-muted border border-borderWarm hover:text-espresso transition">❝ Quote</button>
+        </div>
+        <textarea id="rnInput" rows="3" placeholder="Jot down a thought, chapter takeaway, or favorite quote…" class="w-full px-3 py-2 rounded-xl border border-borderWarm bg-white text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/30"></textarea>
+        <div class="flex justify-end">
+          <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-terracotta hover:bg-[#ad5034] text-white text-xs font-semibold shadow-sm transition">+ Save Entry</button>
+        </div>
+      </form>
+
+      <div id="rnList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-borderWarm">
+        <p class="text-[11px] text-muted">Notes transfer automatically when you finish this book.</p>
+        <button type="button" data-close-modal="readingNotesModal" class="px-3.5 py-1.5 rounded-xl border border-borderWarm text-xs font-semibold text-muted hover:text-espresso">Done</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 inset-x-4 sm:inset-x-auto sm:right-5 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
 
@@ -688,7 +720,7 @@
     }
 
     window.addEventListener('popstate', (e) => {
-      const openModals = ['bookModal', 'dataModal', 'similarModal', 'quickAddModal', 'shareModal', 'bookInfoModal']
+      const openModals = ['bookModal', 'dataModal', 'similarModal', 'quickAddModal', 'shareModal', 'bookInfoModal', 'readingNotesModal']
         .filter(id => !document.getElementById(id).classList.contains('hidden'));
       if (openModals.length) {
         openModals.forEach(id => document.getElementById(id).classList.add('hidden'));
@@ -887,7 +919,8 @@
         return;
       }
       container.innerHTML = state.currentBooks.map(b => {
-        const gbooksUrl = `https://books.google.com/books?q=${encodeURIComponent(`${b.title || ''} ${b.author || ''}`.trim())}`;
+        const playBooksUrl = `https://play.google.com/store/search?q=${encodeURIComponent(`${b.title || ''} ${b.author || ''}`.trim())}&c=books`;
+        const noteCount = Array.isArray(b.readingNotes) ? b.readingNotes.length : 0;
         return `
           <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
             <div class="flex gap-3 items-start cursor-pointer" data-action="view-book-info" data-source="reading" data-id="${escapeHTML(b.id)}">
@@ -898,15 +931,81 @@
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-borderWarm/70">
-              <div class="flex items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" data-action="dnf-reading" data-id="${escapeHTML(b.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-espresso hover:bg-cream">⊘ DNF</button>
-                <a href="${gbooksUrl}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition">Google Books ↗</a>
+                <button type="button" data-action="open-reading-notes" data-id="${escapeHTML(b.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-espresso bg-cream border border-borderWarm hover:bg-terracottaSoft/50 transition">Notes${noteCount ? ` (${noteCount})` : ''}</button>
+                <a href="${playBooksUrl}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition">Play Books ↗</a>
               </div>
               <button type="button" data-action="finish-reading" data-id="${escapeHTML(b.id)}" class="px-3.5 py-1.5 rounded-lg bg-sage text-white text-xs font-semibold hover:opacity-90">✓ Finish Book</button>
             </div>
           </article>`;
       }).join('');
     }
+
+    // Robust Reading Notes Modal
+    let activeNotesBookId = null;
+    let activeNoteType = 'note';
+
+    function formatNotesForLibrary(readingNotes = [], existingNotes = '') {
+      const formatted = readingNotes.map(n => n.type === 'quote' ? `“${n.text}”` : n.text).filter(Boolean).join('\n\n');
+      if (existingNotes && formatted) return `${existingNotes}\n\n${formatted}`;
+      return existingNotes || formatted || '';
+    }
+
+    function openReadingNotesModal(book) {
+      activeNotesBookId = book.id;
+      document.getElementById('rnModalTitle').textContent = book.title || 'Untitled';
+      document.getElementById('rnModalAuthor').textContent = book.author || '';
+      document.getElementById('rnInput').value = '';
+      renderReadingNotesList();
+      openModal('readingNotesModal');
+    }
+
+    function renderReadingNotesList() {
+      const listEl = document.getElementById('rnList');
+      const book = state.currentBooks.find(x => x.id === activeNotesBookId);
+      const notes = Array.isArray(book?.readingNotes) ? book.readingNotes : [];
+      if (!notes.length) {
+        listEl.innerHTML = `<p class="text-xs text-muted text-center py-6">No notes yet. Add a thought or quote above!</p>`;
+        return;
+      }
+      listEl.innerHTML = notes.map(n => `
+        <div class="rounded-xl border border-borderWarm bg-white p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${n.type === 'quote' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-stone-100 text-stone-700 border border-stone-200'}">${n.type === 'quote' ? '❝ Quote' : 'Note'}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] text-muted">${n.createdAt ? new Date(n.createdAt).toLocaleDateString() : ''}</span>
+              <button type="button" data-action="delete-reading-note" data-note-id="${escapeHTML(n.id)}" class="text-[10px] text-rose-600 hover:underline">Delete</button>
+            </div>
+          </div>
+          <p class="text-sm text-espresso whitespace-pre-line break-words ${n.type === 'quote' ? 'font-serif italic' : ''}">${escapeHTML(n.text)}</p>
+        </div>`).join('');
+    }
+
+    document.querySelectorAll('.rn-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeNoteType = btn.dataset.rnType;
+        document.querySelectorAll('.rn-type-btn').forEach(b => {
+          b.className = b.dataset.rnType === activeNoteType
+            ? 'rn-type-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-espresso text-cream transition'
+            : 'rn-type-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white text-muted border border-borderWarm hover:text-espresso transition';
+        });
+      });
+    });
+
+    document.getElementById('rnForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = document.getElementById('rnInput').value.trim();
+      if (!text || !activeNotesBookId) return;
+      const book = state.currentBooks.find(x => x.id === activeNotesBookId);
+      if (!book) return;
+      if (!Array.isArray(book.readingNotes)) book.readingNotes = [];
+      book.readingNotes.unshift({ id: uid(), type: activeNoteType, text, createdAt: Date.now() });
+      document.getElementById('rnInput').value = '';
+      renderReadingNotesList();
+      await persistState();
+      showToast(activeNoteType === 'quote' ? 'Quote saved!' : 'Note saved!', 'success');
+    });
 
     function renderShortlist() {
       const container = document.getElementById('shortlistList');
@@ -915,7 +1014,7 @@
         return;
       }
       container.innerHTML = state.shortlist.map((b, idx) => {
-        const gbooksUrl = `https://books.google.com/books?q=${encodeURIComponent(`${b.title || ''} ${b.author || ''}`.trim())}`;
+        const playBooksUrl = `https://play.google.com/store/search?q=${encodeURIComponent(`${b.title || ''} ${b.author || ''}`.trim())}&c=books`;
         return `
         <article data-shortlist-item data-id="${escapeHTML(b.id)}" data-idx="${idx}" draggable="true" class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3 transition select-none cursor-pointer">
           <div class="flex gap-3 items-start" data-action="view-shortlist-info" data-id="${escapeHTML(b.id)}">
@@ -932,7 +1031,7 @@
           <div class="flex items-center justify-between gap-2 pt-2 border-t border-borderWarm/70">
             <div class="flex items-center gap-2">
               <button type="button" data-action="delete-shortlist" data-id="${escapeHTML(b.id)}" class="text-xs text-rose-600 hover:underline">Remove</button>
-              <a href="${gbooksUrl}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition">Google Books ↗</a>
+              <a href="${playBooksUrl}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-sky-100 transition">Play Books ↗</a>
             </div>
             <button type="button" data-action="start-shortlist" data-id="${escapeHTML(b.id)}" class="px-3 py-1.5 rounded-lg bg-espresso text-cream text-xs font-semibold hover:bg-espresso/90">Start Reading →</button>
           </div>
@@ -1429,8 +1528,18 @@ Recommend 6 completely NEW, varied, and surprising books NOT in the list above�
       } else if (action === 'finish-reading') {
         const b = state.currentBooks.find(x => x.id === id);
         if (!b) return;
+        const transferredNotes = formatNotesForLibrary(b.readingNotes, b.notes);
         state.currentBooks = state.currentBooks.filter(x => x.id !== id);
-        openBookModal({ status: 'read', book: { ...b, id: uid(), year: new Date().getFullYear(), rating: 4 } });
+        openBookModal({ status: 'read', book: { ...b, id: uid(), year: new Date().getFullYear(), rating: 4, notes: transferredNotes } });
+        await persistState();
+      } else if (action === 'open-reading-notes') {
+        const b = state.currentBooks.find(x => x.id === id);
+        if (b) openReadingNotesModal(b);
+      } else if (action === 'delete-reading-note') {
+        const book = state.currentBooks.find(x => x.id === activeNotesBookId);
+        if (!book || !Array.isArray(book.readingNotes)) return;
+        book.readingNotes = book.readingNotes.filter(n => n.id !== btn.dataset.noteId);
+        renderReadingNotesList();
         await persistState();
       } else if (action === 'dnf-reading') {
         const b = state.currentBooks.find(x => x.id === id);
