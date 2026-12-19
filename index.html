@@ -103,10 +103,7 @@
           Shortlist <span id="badgeShortlist" class="px-1.5 py-0.5 rounded-full bg-stone-200 text-stone-700 text-[10px] font-bold">0</span>
         </button>
         <button type="button" data-tab="discover" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-muted hover:text-espresso hover:bg-[#EFE5D8]/50 rounded-t-lg transition flex items-center gap-1.5">
-          Discover
-        </button>
-        <button type="button" data-tab="foryou" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-muted hover:text-espresso hover:bg-[#EFE5D8]/50 rounded-t-lg transition flex items-center gap-1.5">
-          ✨ For You
+          ✨ Discover
         </button>
         <button type="button" data-tab="stats" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-muted hover:text-espresso hover:bg-[#EFE5D8]/50 rounded-t-lg transition flex items-center gap-1.5">
           Stats
@@ -185,7 +182,10 @@
     <!-- ================= TAB: DISCOVER ================= -->
     <section id="tab-discover" class="tab-panel hidden space-y-5 animate-fade">
       <div class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm space-y-3">
-        <h2 class="font-serif text-xl font-bold text-espresso">Discover Books</h2>
+    <!-- ================= TAB: DISCOVER (SEARCH + AI PICKS) ================= -->
+    <section id="tab-discover" class="tab-panel hidden space-y-5 animate-fade">
+      <div class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm space-y-3">
+        <h2 class="font-serif text-xl font-bold text-espresso">Search Open Library</h2>
         <p class="text-xs text-muted">Search Open Library to pull real titles, authors, and covers straight into your Shortlist.</p>
         <div class="flex gap-2">
           <input id="discoverQuery" type="search" placeholder="Search any book or author…" class="flex-1 px-3 py-2 rounded-xl border border-borderWarm bg-cream/60 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/30" />
@@ -193,10 +193,21 @@
         </div>
       </div>
       <div id="discoverResults" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
 
-    <!-- ================= TAB: FOR YOU (GEMINI AI) ================= -->
-    <section id="tab-foryou" class="tab-panel hidden space-y-5 animate-fade">
+      <div class="bg-white border border-borderWarm rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta">✨ AI Stats & Summary</p>
+            <h3 class="font-serif text-lg font-bold text-espresso">Your Reading Snapshot</h3>
+          </div>
+          <button type="button" id="discoverAnalyzeTasteBtn" class="px-3.5 py-2 rounded-xl bg-espresso text-cream text-xs font-semibold hover:bg-espresso/90 transition">
+            ✨ Analyze My Taste
+          </button>
+        </div>
+        <div id="discoverStatsRow" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        <div id="discoverTasteSummary" class="hidden rounded-xl bg-cream border border-borderWarm p-3.5 text-sm text-espresso leading-relaxed"></div>
+      </div>
+
       <div class="bg-gradient-to-br from-[#231C18] to-[#3B2E26] text-cream rounded-2xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p class="text-[11px] uppercase tracking-widest text-amber-200/90 font-semibold">✨ Gemini AI Picks</p>
@@ -212,7 +223,25 @@
 
     <!-- ================= TAB: STATS ================= -->
     <section id="tab-stats" class="tab-panel hidden space-y-5 animate-fade">
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4" id="statsSummaryCards"></div>
+      <!-- Spotify Wrapped-style Hero Banner -->
+      <div id="wrappedHero" class="rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden bg-gradient-to-br from-[#231C18] via-[#6B3226] to-[#C25E40]">
+        <div class="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-amber-300/20 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-16 -left-10 w-56 h-56 rounded-full bg-rose-400/20 blur-2xl pointer-events-none"></div>
+        <div class="relative z-10 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-[11px] font-bold uppercase tracking-widest text-amber-200">✨ Reading Wrapped</span>
+            <span id="wrappedYearBadge" class="text-xs font-semibold text-white/80"></span>
+          </div>
+          <div>
+            <h2 id="wrappedHeadline" class="font-serif text-3xl sm:text-4xl font-bold leading-tight">Your Year in Books</h2>
+            <p id="wrappedSubline" class="text-sm text-white/85 mt-1.5 max-w-xl"></p>
+          </div>
+          <div id="statsSummaryCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2"></div>
+        </div>
+      </div>
+
+      <!-- Wrapped Highlight Cards -->
+      <div id="wrappedHighlights" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
       <div class="bg-white border border-borderWarm rounded-2xl p-5 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -433,14 +462,14 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: SHORTLIST BOOK DETAILS ================= -->
+  <!-- ================= MODAL: BOOK DETAILS (ALL SECTIONS) ================= -->
   <div id="bookInfoModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white border border-borderWarm rounded-2xl w-full max-w-md max-h-[88vh] overflow-y-auto shadow-xl p-5 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div class="flex gap-3 items-start min-w-0">
           <img id="biCover" src="" alt="" onerror="this.style.display='none'" class="w-16 h-24 object-cover rounded-lg border border-borderWarm shadow-sm shrink-0 bg-cream" />
           <div class="min-w-0">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta">Shortlist Details</p>
+            <p id="biLabel" class="text-[10px] font-bold uppercase tracking-wider text-terracotta">Book Details</p>
             <h3 id="biTitle" class="font-serif text-xl font-bold text-espresso leading-snug break-words mt-0.5"></h3>
             <p id="biAuthor" class="text-xs text-muted mt-0.5"></p>
           </div>
@@ -468,7 +497,7 @@
     const STORAGE_KEY = 'folio_reading_companion_v1';
     const GEMINI_KEY_STORAGE = 'folio_gemini_api_key';
     const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-    const TAB_ORDER = ['library', 'reading', 'shortlist', 'discover', 'foryou', 'stats'];
+    const TAB_ORDER = ['library', 'reading', 'shortlist', 'discover', 'stats'];
 
     const CATEGORY_COLORS = {
       'Fiction': 'bg-amber-50 text-amber-800 border-amber-200',
@@ -766,10 +795,10 @@
                 ${b.year ? `<span class="text-[11px] font-semibold text-muted">${escapeHTML(b.year)}</span>` : `<span class="text-[10px] italic text-muted">Unknown year</span>`}
               </div>
             </div>
-            <div class="flex gap-3 items-start">
+            <div class="flex gap-3 items-start cursor-pointer" data-action="view-book-info" data-source="library" data-id="${escapeHTML(b.id)}">
               <img src="${getCoverUrl(b.title)}" alt="" onerror="this.style.display='none'" class="w-12 h-18 object-cover rounded-lg border border-borderWarm shadow-sm shrink-0 bg-cream" />
               <div class="min-w-0">
-                <h4 class="font-serif text-lg font-bold text-espresso leading-snug break-words">${escapeHTML(b.title)}</h4>
+                <h4 class="font-serif text-lg font-bold text-espresso leading-snug break-words hover:text-terracotta transition">${escapeHTML(b.title)}</h4>
                 <p class="text-xs text-muted break-words">${escapeHTML(b.author)}${b.subCategory ? ` · ${escapeHTML(b.subCategory)}` : ''}</p>
                 <div class="mt-1">${renderStars(Number(b.rating) || 0)}</div>
               </div>
@@ -806,8 +835,10 @@
               <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-200 text-stone-700">⊘ DNF</span>
               <button type="button" data-action="remove-dnf" data-id="${escapeHTML(b.id)}" class="text-[11px] text-rose-600 hover:underline">Remove</button>
             </div>
-            <h4 class="font-serif text-lg font-bold text-espresso">${escapeHTML(b.title)}</h4>
-            <p class="text-xs text-muted">${escapeHTML(b.author)}</p>
+            <div class="cursor-pointer" data-action="view-book-info" data-source="dnf" data-id="${escapeHTML(b.id)}">
+              <h4 class="font-serif text-lg font-bold text-espresso hover:text-terracotta transition">${escapeHTML(b.title)}</h4>
+              <p class="text-xs text-muted">${escapeHTML(b.author)}</p>
+            </div>
             ${b.reason ? `<p class="text-xs bg-cream rounded-xl p-2.5 text-espresso/80">Why I stopped: ${escapeHTML(b.reason)}</p>` : ''}
           </article>`).join('');
         return;
@@ -863,10 +894,10 @@
         const pct = Math.round((current / total) * 100);
         return `
           <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex gap-3 items-start">
+            <div class="flex gap-3 items-start cursor-pointer" data-action="view-book-info" data-source="reading" data-id="${escapeHTML(b.id)}">
               <img src="${getCoverUrl(b.title)}" alt="" onerror="this.style.display='none'" class="w-12 h-18 object-cover rounded-lg border border-borderWarm shrink-0 bg-cream" />
               <div class="min-w-0 flex-1">
-                <h4 class="font-serif text-lg font-bold text-espresso leading-snug break-words">${escapeHTML(b.title)}</h4>
+                <h4 class="font-serif text-lg font-bold text-espresso leading-snug break-words hover:text-terracotta transition">${escapeHTML(b.title)}</h4>
                 <p class="text-xs text-muted">${escapeHTML(b.author)}</p>
                 <p class="text-xs font-semibold text-terracotta mt-1">${current} / ${total} pages (${pct}%)</p>
               </div>
@@ -974,12 +1005,14 @@
           const elUnder = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('[data-shortlist-item]');
           items.forEach(i => i.classList.remove('shortlist-drag-over'));
           if (elUnder && elUnder.dataset.id !== dragSrcId) {
-            elUnder.classList.add('shortlist-drag-over');
             currentTargetId = elUnder.dataset.id;
+            elUnder.classList.add('shortlist-drag-over');
+          } else {
+            currentTargetId = null;
           }
         }, { passive: false });
 
-        const finishTouchDrag = async () => {
+        item.addEventListener('touchend', async () => {
           clearTimeout(holdTimer);
           if (isTouchDragging) {
             isTouchDragging = false;
@@ -989,16 +1022,37 @@
             currentTargetId = null;
             setTimeout(() => { suppressNextShortlistClick = false; }, 120);
           }
-        };
-        item.addEventListener('touchend', finishTouchDrag);
-        item.addEventListener('touchcancel', finishTouchDrag);
+        });
       });
     }
 
-    // Open Library Description & Details Modal for Shortlist
-    let activeInfoBookId = null;
-    async function openShortlistBookInfo(book) {
-      activeInfoBookId = book.id;
+    // Open Library Description & Details Modal (Universal for all sections)
+    let activeInfoBook = null;
+    let activeInfoSource = 'shortlist';
+    async function openShortlistBookInfo(book, source = 'shortlist') {
+      activeInfoBook = book;
+      activeInfoSource = source;
+      const labels = {
+        library: 'Library Details',
+        reading: 'Currently Reading',
+        shortlist: 'Shortlist Details',
+        discover: 'Discover Details',
+        foryou: 'AI Pick Details',
+        dnf: 'DNF Shelf Details',
+      };
+      document.getElementById('biLabel').textContent = labels[source] || 'Book Details';
+
+      const actionBtn = document.getElementById('biStartReadingBtn');
+      if (source === 'shortlist') {
+        actionBtn.textContent = 'Start Reading →';
+        actionBtn.classList.remove('hidden');
+      } else if (source === 'discover' || source === 'foryou') {
+        actionBtn.textContent = '+ Add to Shortlist';
+        actionBtn.classList.remove('hidden');
+      } else {
+        actionBtn.classList.add('hidden');
+      }
+
       const coverEl = document.getElementById('biCover');
       coverEl.style.display = '';
       coverEl.src = getCoverUrl(book.title);
@@ -1038,9 +1092,9 @@
         }
         document.getElementById('biDescription').textContent = description
           ? description
-          : (book.notes ? `Your note:\n${book.notes}` : 'No description found on Open Library for this title.');
+          : (book.notes || book.reason ? `Note:\n${book.notes || book.reason}` : 'No description found on Open Library for this title.');
       } catch (err) {
-        document.getElementById('biDescription').textContent = book.notes || 'Could not load book details right now.';
+        document.getElementById('biDescription').textContent = book.notes || book.reason || 'Could not load book details right now.';
       }
     }
 
@@ -1103,6 +1157,45 @@
                     <p class="text-[11px] text-muted truncate">${escapeHTML(author)}</p>
                   </div>
                   <button type="button" data-action="discover-add" data-title="${escapeHTML(title)}" data-author="${escapeHTML(author)}" class="px-2.5 py-1 rounded-lg bg-terracotta text-white text-[11px] font-semibold shrink-0">+ Queue</button>
+                </div>`;
+            }).join('')}
+          </div>`;
+        document.getElementById('hideLibOpenLibBtn')?.addEventListener('click', () => box.classList.add('hidden'));
+      } catch (err) {
+        box.classList.add('hidden');
+      }
+    }
+
+    async function runDiscoverSearch() {
+      const q = document.getElementById('discoverQuery').value.trim();
+      const box = document.getElementById('discoverResults');
+      if (!q) return;
+      box.innerHTML = `<div class="col-span-full text-center py-8 text-muted text-sm">Searching Open Library…</div>`;
+      try {
+        const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12`);
+        const data = await res.json();
+        const docs = data.docs || [];
+        box.innerHTML = docs.length ? docs.map(d => {
+          const title = d.title || 'Untitled';
+          const author = (d.author_name && d.author_name[0]) || 'Unknown Author';
+          const year = d.first_publish_year || '';
+          return `
+            <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex items-start justify-between gap-3">
+              <div class="flex gap-3 items-start min-w-0 cursor-pointer" data-action="view-book-info" data-source="discover" data-title="${escapeHTML(title)}" data-author="${escapeHTML(author)}">
+                <img src="${getCoverUrl(title)}" alt="" onerror="this.style.display='none'" class="w-11 h-16 object-cover rounded-lg border border-borderWarm shrink-0 bg-cream" />
+                <div class="min-w-0">
+                  <h4 class="font-serif text-base font-bold text-espresso leading-snug break-words hover:text-terracotta transition">${escapeHTML(title)}</h4>
+                  <p class="text-xs text-muted">${escapeHTML(author)}${year ? ` · ${escapeHTML(year)}` : ''}</p>
+                </div>
+              </div>
+              <button type="button" data-action="discover-add" data-title="${escapeHTML(title)}" data-author="${escapeHTML(author)}" class="px-3 py-1.5 rounded-lg bg-terracotta text-white text-xs font-semibold shrink-0 hover:bg-[#ad5034]">+ Queue</button>
+            </article>`;
+        }).join('') : `<div class="col-span-full text-center py-8 text-muted text-sm">No books found for “${escapeHTML(q)}”.</div>`;
+      } catch (err) {
+        box.innerHTML = `<div class="col-span-full text-center py-8 text-rose-600 text-sm">Could not reach Open Library right now.</div>`;
+      }
+    }
+
     let discoverSearchTimer = null;
     let modalSearchTimer = null;
     document.getElementById('discoverSearchBtn').addEventListener('click', runDiscoverSearch);
@@ -1122,93 +1215,18 @@
       modalSearchTimer = setTimeout(runModalBookSearch, 380);
     });
     document.getElementById('biStartReadingBtn').addEventListener('click', async () => {
-      if (!activeInfoBookId) return;
-      const b = state.shortlist.find(x => x.id === activeInfoBookId);
-      if (!b) return;
-      state.shortlist = state.shortlist.filter(x => x.id !== activeInfoBookId);
-      state.currentBooks.unshift({ id: uid(), title: b.title, author: b.author, totalPages: 300, currentPage: 0 });
-      closeModal('bookInfoModal');
-      await persistState();
-      switchTab('reading');
-    });
-    document.getElementById('bfYearUnknown').addEventListener('change', (e) => {
-      const yr = document.getElementById('bfYear');
-      yr.disabled = e.target.checked;
-      if (e.target.checked) yr.value = '';
-      else if (!yr.value) yr.value = new Date().getFullYear();
-    });
-    document.getElementById('bfRating').addEventListener('input', (e) => syncRatingUI(e.target.value));
-    document.getElementById('bfRatingSelect').addEventListener('change', (e) => syncRatingUI(e.target.value));
-
-    document.getElementById('searchInput').addEventListener('input', (e) => {
-      renderLibrary();
-      clearTimeout(libSearchTimer);
-      libSearchTimer = setTimeout(() => runLibraryOpenLibSearch(e.target.value.trim()), 500);
-    });
-    document.getElementById('categoryFilter').addEventListener('change', renderLibrary);
-    document.getElementById('sortSelect').addEventListener('change', renderLibrary);
-    document.querySelectorAll('.shelf-pill').forEach(pill => {
-      pill.addEventListener('click', () => {
-        activeShelf = pill.dataset.shelf;
-        document.querySelectorAll('.shelf-pill').forEach(p => {
-          p.className = p.dataset.shelf === activeShelf
-            ? 'shelf-pill px-3 py-1.5 rounded-full text-xs font-semibold border border-terracotta bg-terracottaSoft text-terracotta transition'
-            : 'shelf-pill px-3 py-1.5 rounded-full text-xs font-medium border border-borderWarm bg-white text-muted hover:text-espresso transition';
-        });
-        renderLibrary();
-      });
-    });
-
-    // Save Book Form
-    document.getElementById('bookForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const id = document.getElementById('bfId').value || uid();
-      const status = document.getElementById('bfStatus').value;
-      const yearUnknown = document.getElementById('bfYearUnknown').checked;
-      const base = {
-        id,
-        title: document.getElementById('bfTitle').value.trim(),
-        author: document.getElementById('bfAuthor').value.trim(),
-        mainCategory: document.getElementById('bfMainCategory').value,
-        subCategory: document.getElementById('bfSubCategory').value.trim(),
-        format: document.getElementById('bfFormat').value,
-        year: yearUnknown ? '' : document.getElementById('bfYear').value.trim(),
-        rating: Number(document.getElementById('bfRating').value) || 0,
-        totalPages: Number(document.getElementById('bfTotalPages').value) || 300,
-        notes: document.getElementById('bfNotes').value.trim(),
-        isAllTimeFavorite: document.getElementById('bfFavorite').checked,
-        wantToReread: document.getElementById('bfReread').checked,
-        createdAt: Date.now(),
-      };
-      if (status === 'shortlist') {
-        state.shortlist.unshift(base);
-      } else if (status === 'reading') {
-        state.currentBooks.unshift({ ...base, currentPage: 0 });
-      } else {
-        const idx = state.books.findIndex(b => b.id === id);
-        if (idx >= 0) state.books[idx] = { ...state.books[idx], ...base };
-        else state.books.unshift(base);
-      }
-      closeModal('bookModal');
-      await persistState();
-      showToast('Saved!', 'success');
-    });
-
-    // AI Summary inside Modal
-    document.getElementById('aiSummaryBtn').addEventListener('click', async () => {
-      const title = document.getElementById('bfTitle').value.trim();
-      const author = document.getElementById('bfAuthor').value.trim();
-      if (!title) return showToast('Enter a book title first.', 'error');
-      const btn = document.getElementById('aiSummaryBtn');
-      btn.textContent = '✨ Summarizing…';
-      try {
-        const txt = await callGemini(`Give 3 concise bullet-point takeaways for "${title}"${author ? ` by ${author}` : ''}. No intro text.`);
-        const notes = document.getElementById('bfNotes');
-        notes.value = notes.value ? `${notes.value}\n\n${txt}` : txt;
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.textContent = '✨ Generate Summary';
+      if (!activeInfoBook) return;
+      if (activeInfoSource === 'shortlist') {
+        state.shortlist = state.shortlist.filter(x => x.id !== activeInfoBook.id);
+        state.currentBooks.unshift({ id: uid(), title: activeInfoBook.title, author: activeInfoBook.author, totalPages: 300, currentPage: 0 });
+        closeModal('bookInfoModal');
+        await persistState();
+        switchTab('reading');
+      } else if (activeInfoSource === 'discover' || activeInfoSource === 'foryou') {
+        state.shortlist.unshift({ id: uid(), title: activeInfoBook.title, author: activeInfoBook.author, notes: activeInfoBook.reason || '', createdAt: Date.now() });
+        closeModal('bookInfoModal');
+        await persistState();
+        showToast(`Added “${activeInfoBook.title}” to Shortlist!`, 'success');
       }
     });
 
@@ -1288,17 +1306,18 @@ Recommend 6 completely NEW books NOT in the list above. Return a JSON array of o
     });
 
     // Analyze My Taste (Reading DNA)
-    document.getElementById('analyzeTasteBtn').addEventListener('click', async () => {
-      const out = document.getElementById('readingDnaOutput');
-      out.classList.remove('hidden');
-      out.textContent = '✨ Analyzing your Reading DNA…';
+    async function runTasteAnalysis(outputEl) {
+      outputEl.classList.remove('hidden');
+      outputEl.textContent = '✨ Analyzing your Reading DNA…';
       try {
         const summary = state.books.map(b => `${b.title} (${b.mainCategory}, ${b.rating}★${b.isAllTimeFavorite ? ', All-Time Fav' : ''})`).join('; ');
-        out.textContent = await callGemini(`Analyze this reader's library and give a concise, warm 4-sentence Reading DNA breakdown covering their comfort genres, highest-rated patterns, and one blind spot worth exploring:\n${summary}`);
+        outputEl.textContent = await callGemini(`Analyze this reader's library and give a concise, warm 4-sentence Reading DNA breakdown covering their comfort genres, highest-rated patterns, and one blind spot worth exploring:\n${summary}`);
       } catch (err) {
-        out.textContent = err.message;
+        outputEl.textContent = err.message;
       }
-    });
+    }
+    document.getElementById('analyzeTasteBtn').addEventListener('click', () => runTasteAnalysis(document.getElementById('readingDnaOutput')));
+    document.getElementById('discoverAnalyzeTasteBtn').addEventListener('click', () => runTasteAnalysis(document.getElementById('discoverTasteSummary')));
 
     // Export / Import JSON
     document.getElementById('exportDataBtn').addEventListener('click', () => {
@@ -1431,7 +1450,24 @@ Recommend 6 completely NEW books NOT in the list above. Return a JSON array of o
       } else if (action === 'view-shortlist-info') {
         if (suppressNextShortlistClick) return;
         const b = state.shortlist.find(x => x.id === id);
-        if (b) openShortlistBookInfo(b);
+        if (b) openShortlistBookInfo(b, 'shortlist');
+      } else if (action === 'view-book-info') {
+        const src = btn.dataset.source;
+        if (src === 'library') {
+          const b = state.books.find(x => x.id === id);
+          if (b) openShortlistBookInfo(b, 'library');
+        } else if (src === 'reading') {
+          const b = state.currentBooks.find(x => x.id === id);
+          if (b) openShortlistBookInfo(b, 'reading');
+        } else if (src === 'dnf') {
+          const b = state.dnfBooks.find(x => x.id === id);
+          if (b) openShortlistBookInfo({ ...b, notes: b.reason }, 'dnf');
+        } else if (src === 'foryou') {
+          const p = state.aiPicks[Number(btn.dataset.idx)];
+          if (p) openShortlistBookInfo(p, 'foryou');
+        } else if (src === 'discover') {
+          openShortlistBookInfo({ title: btn.dataset.title, author: btn.dataset.author }, 'discover');
+        }
       } else if (action === 'discover-add') {
         state.shortlist.unshift({ id: uid(), title: btn.dataset.title, author: btn.dataset.author, createdAt: Date.now() });
         await persistState();
@@ -1465,6 +1501,250 @@ Recommend 6 completely NEW books NOT in the list above. Return a JSON array of o
       a.download = 'folio-book-card.png';
       a.href = document.getElementById('shareCanvas').toDataURL('image/png');
       a.click();
+    });
+
+    // Missing Render Helpers: AI Picks, Stats, and Share Card
+    function renderAiPicks() {
+      const listEl = document.getElementById('aiPicksList');
+      const statsRow = document.getElementById('discoverStatsRow');
+      if (statsRow) {
+        const favs = state.books.filter(b => b.isAllTimeFavorite).length;
+        statsRow.innerHTML = `
+          <div class="rounded-xl bg-cream/70 border border-borderWarm px-3 py-2.5">
+            <p class="text-[10px] font-semibold text-muted uppercase">Read</p>
+            <p class="font-serif text-lg font-bold text-espresso">${state.books.length}</p>
+          </div>
+          <div class="rounded-xl bg-cream/70 border border-borderWarm px-3 py-2.5">
+            <p class="text-[10px] font-semibold text-muted uppercase">Favorites</p>
+            <p class="font-serif text-lg font-bold text-rose-600">${favs}</p>
+          </div>
+          <div class="rounded-xl bg-cream/70 border border-borderWarm px-3 py-2.5">
+            <p class="text-[10px] font-semibold text-muted uppercase">Shortlist</p>
+            <p class="font-serif text-lg font-bold text-terracotta">${state.shortlist.length}</p>
+          </div>
+          <div class="rounded-xl bg-cream/70 border border-borderWarm px-3 py-2.5">
+            <p class="text-[10px] font-semibold text-muted uppercase">AI Picks</p>
+            <p class="font-serif text-lg font-bold text-amber-700">${state.aiPicks.length}</p>
+          </div>`;
+      }
+      if (!listEl) return;
+      if (!state.aiPicks.length) {
+        listEl.innerHTML = `<div class="col-span-full text-center py-10 text-muted text-sm">Tap <strong>✨ Generate AI Picks</strong> above to get fresh recommendations based on your Library!</div>`;
+        return;
+      }
+      listEl.innerHTML = state.aiPicks.map((p, idx) => `
+        <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+          <div class="flex gap-3 items-start min-w-0 cursor-pointer" data-action="view-book-info" data-source="foryou" data-idx="${idx}">
+            <img src="${getCoverUrl(p.title)}" alt="" onerror="this.style.display='none'" class="w-11 h-16 object-cover rounded-lg border border-borderWarm shrink-0 bg-cream" />
+            <div class="min-w-0">
+              <h4 class="font-serif text-base font-bold text-espresso leading-snug break-words hover:text-terracotta transition">${escapeHTML(p.title)}</h4>
+              <p class="text-xs text-muted">${escapeHTML(p.author || 'Unknown Author')}</p>
+              ${p.reason ? `<p class="text-xs text-espresso/85 mt-1.5">${escapeHTML(p.reason)}</p>` : ''}
+            </div>
+          </div>
+          <div class="flex justify-end pt-2 border-t border-borderWarm/70">
+            <button type="button" data-action="add-ai-pick" data-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-terracotta text-white text-xs font-semibold hover:bg-[#ad5034]">+ Add to Shortlist</button>
+          </div>
+        </article>`).join('');
+    }
+
+    function renderStats() {
+      const cardsEl = document.getElementById('statsSummaryCards');
+      const catEl = document.getElementById('categoryBreakdown');
+      const highlightsEl = document.getElementById('wrappedHighlights');
+      const headlineEl = document.getElementById('wrappedHeadline');
+      const sublineEl = document.getElementById('wrappedSubline');
+      const yearBadgeEl = document.getElementById('wrappedYearBadge');
+      if (!cardsEl || !catEl) return;
+
+      const total = state.books.length;
+      const favs = state.books.filter(b => b.isAllTimeFavorite);
+      const rated = state.books.filter(b => Number(b.rating) > 0);
+      const avgRating = rated.length
+        ? (rated.reduce((sum, b) => sum + Number(b.rating), 0) / rated.length).toFixed(1)
+        : '—';
+      const thisYear = new Date().getFullYear().toString();
+      const readThisYear = state.books.filter(b => String(b.year || '') === thisYear).length;
+      const totalPages = state.books.reduce((sum, b) => sum + (Number(b.totalPages) || 0), 0);
+
+      // Compute top category, top author, and favorite format
+      const catCounts = {};
+      const authorCounts = {};
+      const formatCounts = {};
+      state.books.forEach(b => {
+        const c = b.mainCategory || 'Other';
+        catCounts[c] = (catCounts[c] || 0) + 1;
+        if (b.author) authorCounts[b.author] = (authorCounts[b.author] || 0) + 1;
+        const f = b.format || 'Print';
+        formatCounts[f] = (formatCounts[f] || 0) + 1;
+      });
+      const catEntries = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+      const topCat = catEntries[0];
+      const topAuthor = Object.entries(authorCounts).sort((a, b) => b[1] - a[1])[0];
+      const topFormat = Object.entries(formatCounts).sort((a, b) => b[1] - a[1])[0];
+      const topBook = [...state.books].sort((a, b) => (b.isAllTimeFavorite ? 1 : 0) - (a.isAllTimeFavorite ? 1 : 0) || (Number(b.rating) || 0) - (Number(a.rating) || 0))[0];
+
+      if (yearBadgeEl) yearBadgeEl.textContent = `${thisYear} EDITION`;
+      if (headlineEl) {
+        headlineEl.textContent = total
+          ? (topCat ? `You’re in your ${topCat[0]} Era.` : `${total} Books & Counting.`)
+          : 'Your Reading Wrapped Awaits';
+      }
+      if (sublineEl) {
+        sublineEl.textContent = total
+          ? `You finished ${readThisYear} book${readThisYear === 1 ? '' : 's'} in ${thisYear}${totalPages ? ` and turned roughly ${totalPages.toLocaleString()} pages across your library.` : ' across your library.'}`
+          : 'Add a finished book to unlock your personalized Reading Wrapped cards and genre breakdowns.';
+      }
+
+      cardsEl.innerHTML = `
+        <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl p-3.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-200/90">Total Read</p>
+          <p class="font-serif text-2xl font-bold text-white mt-0.5">${total}</p>
+        </div>
+        <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl p-3.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-200/90">Read in ${thisYear}</p>
+          <p class="font-serif text-2xl font-bold text-white mt-0.5">${readThisYear}</p>
+        </div>
+        <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl p-3.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-200/90">Avg Rating</p>
+          <p class="font-serif text-2xl font-bold text-amber-200 mt-0.5">${avgRating} ★</p>
+        </div>
+        <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl p-3.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-200/90">Favorites</p>
+          <p class="font-serif text-2xl font-bold text-rose-200 mt-0.5">${favs.length}</p>
+        </div>`;
+
+      if (highlightsEl) {
+        if (!total) {
+          highlightsEl.innerHTML = '';
+        } else {
+          highlightsEl.innerHTML = `
+            <div class="rounded-2xl p-5 bg-gradient-to-br from-amber-50 to-orange-100/80 border border-amber-200 shadow-sm space-y-1">
+              <p class="text-[10px] font-bold uppercase tracking-widest text-amber-800">Most-Read Author</p>
+              <p class="font-serif text-xl font-bold text-espresso leading-snug">${topAuthor ? escapeHTML(topAuthor[0]) : '—'}</p>
+              <p class="text-xs text-amber-900/80">${topAuthor ? `${topAuthor[1]} book${topAuthor[1] === 1 ? '' : 's'} finished` : 'No authors yet'}</p>
+            </div>
+            <div class="rounded-2xl p-5 bg-gradient-to-br from-rose-50 to-pink-100/70 border border-rose-200 shadow-sm space-y-1">
+              <p class="text-[10px] font-bold uppercase tracking-widest text-rose-800">Crown Jewel</p>
+              <p class="font-serif text-xl font-bold text-espresso leading-snug truncate">${topBook ? escapeHTML(topBook.title) : '—'}</p>
+              <p class="text-xs text-rose-900/80">${topBook ? `${topBook.author ? escapeHTML(topBook.author) + ' · ' : ''}${Number(topBook.rating) || 0} ★${topBook.isAllTimeFavorite ? ' · ♥ Fav' : ''}` : 'Rate a book to crown it'}</p>
+            </div>
+            <div class="rounded-2xl p-5 bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-emerald-200 shadow-sm space-y-1">
+              <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-800">Go-To Format</p>
+              <p class="font-serif text-xl font-bold text-espresso leading-snug">${topFormat ? escapeHTML(topFormat[0]) : 'Print'}</p>
+              <p class="text-xs text-emerald-900/80">${topFormat ? `${Math.round((topFormat[1] / total) * 100)}% of your library` : 'Your preferred way to read'}</p>
+            </div>`;
+        }
+      }
+
+      if (!catEntries.length) {
+        catEl.innerHTML = `<p class="text-xs text-muted">Add some finished books to see your category breakdown.</p>`;
+        return;
+      }
+      const barColors = ['bg-terracotta', 'bg-amber-500', 'bg-emerald-600', 'bg-indigo-500', 'bg-rose-500', 'bg-sky-600'];
+      catEl.innerHTML = catEntries.map(([cat, count], i) => {
+        const pct = total ? Math.round((count / total) * 100) : 0;
+        const bar = barColors[i % barColors.length];
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-espresso">${escapeHTML(cat)}</span>
+              <span class="text-muted">${count} (${pct}%)</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-cream overflow-hidden border border-borderWarm/60">
+              <div class="h-full rounded-full ${bar} transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderShareCard(book) {
+      const canvas = document.getElementById('shareCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FAF6F0';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#C25E40';
+      ctx.fillRect(0, 0, canvas.width, 18);
+
+      ctx.fillStyle = '#7A6C61';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText('FOLIO · READING LOG', 60, 86);
+
+      ctx.fillStyle = '#231C18';
+      ctx.font = '700 50px "Playfair Display", Georgia, serif';
+      const titleWords = (book.title || 'Untitled').split(' ');
+      let line = '', y = 210;
+      for (const word of titleWords) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > 600 && line) {
+          ctx.fillText(line, 60, y);
+          line = word;
+          y += 60;
+        } else {
+          line = test;
+        }
+      }
+      if (line) ctx.fillText(line, 60, y);
+
+      ctx.fillStyle = '#7A6C61';
+      ctx.font = '500 28px Inter, sans-serif';
+      ctx.fillText(`by ${book.author || 'Unknown Author'}`, 60, y + 54);
+
+      const r = Number(book.rating) || 0;
+      const full = Math.floor(r);
+      const half = r - full >= 0.5 ? '½' : '';
+      ctx.fillStyle = '#D97706';
+      ctx.font = '700 40px Inter, sans-serif';
+      ctx.fillText(`${'★'.repeat(full)}${half}  ${r.toFixed(1)} / 5`, 60, y + 122);
+
+      if (book.notes) {
+        ctx.fillStyle = '#231C18';
+        ctx.font = 'italic 26px "Playfair Display", Georgia, serif';
+        const noteWords = `“${book.notes.slice(0, 260)}”`.split(' ');
+        let nLine = '', ny = y + 205;
+        for (const w of noteWords) {
+          const test = nLine ? `${nLine} ${w}` : w;
+          if (ctx.measureText(test).width > 600 && nLine) {
+            ctx.fillText(nLine, 60, ny);
+            nLine = w;
+            ny += 38;
+            if (ny > 820) break;
+          } else {
+            nLine = test;
+          }
+        }
+        if (nLine && ny <= 820) ctx.fillText(nLine, 60, ny);
+      }
+
+      ctx.fillStyle = '#7A6C61';
+      ctx.font = '500 20px Inter, sans-serif';
+      ctx.fillText(`${book.mainCategory || 'Book'}${book.year ? ` · ${book.year}` : ''}`, 60, 845);
+
+      openModal('shareModal');
+    }
+
+    // Core UI Event Listeners (Header, Tabs, Modals, Gemini Key)
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+    document.getElementById('headerPrimaryBtn').addEventListener('click', () => {
+      const status = activeTab === 'shortlist' ? 'shortlist' : activeTab === 'reading' ? 'reading' : 'read';
+      openBookModal({ status });
+    });
+    document.getElementById('openDataModalBtn').addEventListener('click', () => {
+      document.getElementById('geminiKeyInput').value = getGeminiKey();
+      openModal('dataModal');
+    });
+    document.getElementById('openQuickAddModalBtn').addEventListener('click', () => openModal('quickAddModal'));
+    document.getElementById('saveGeminiKeyBtn').addEventListener('click', () => {
+      const val = document.getElementById('geminiKeyInput').value.trim();
+      localStorage.setItem(GEMINI_KEY_STORAGE, val);
+      closeModal('dataModal');
+      showToast(val ? 'Gemini API key saved!' : 'Gemini API key cleared.', 'success');
     });
 
     // Boot
