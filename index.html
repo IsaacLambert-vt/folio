@@ -179,17 +179,13 @@
       <div id="shortlistList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- ================= TAB: DISCOVER ================= -->
-    <section id="tab-discover" class="tab-panel hidden space-y-5 animate-fade">
-      <div class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm space-y-3">
     <!-- ================= TAB: DISCOVER (SEARCH + AI PICKS) ================= -->
     <section id="tab-discover" class="tab-panel hidden space-y-5 animate-fade">
       <div class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm space-y-3">
         <h2 class="font-serif text-xl font-bold text-espresso">Search Open Library</h2>
-        <p class="text-xs text-muted">Search Open Library to pull real titles, authors, and covers straight into your Shortlist.</p>
         <div class="flex gap-2">
-          <input id="discoverQuery" type="search" placeholder="Search any book or author…" class="flex-1 px-3 py-2 rounded-xl border border-borderWarm bg-cream/60 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/30" />
-          <button type="button" id="discoverSearchBtn" class="px-4 py-2 rounded-xl bg-espresso text-cream text-xs sm:text-sm font-semibold hover:bg-espresso/90 transition">Search</button>
+          <input id="discoverQuery" type="search" placeholder="Search title, author, or ISBN…" class="flex-1 px-3 py-2 rounded-xl border border-borderWarm bg-cream/60 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/30" />
+          <button type="button" id="discoverSearchBtn" class="px-4 py-2 rounded-xl bg-espresso text-cream text-xs sm:text-sm font-semibold hover:bg-espresso/90 shrink-0">Search</button>
         </div>
       </div>
       <div id="discoverResults" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -1592,7 +1588,7 @@ Recommend 6 completely NEW books NOT in the list above. Return a JSON array of o
       }
       if (sublineEl) {
         sublineEl.textContent = total
-          ? `You finished ${readThisYear} book${readThisYear === 1 ? '' : 's'} in ${thisYear}${totalPages ? ` and turned roughly ${totalPages.toLocaleString()} pages across your library.` : ' across your library.'}`
+          ? `You finished ${readThisYear} book${readThisYear === 1 ? '' : 's'} in ${thisYear} and have ${total} total book${total === 1 ? '' : 's'} in your library.`
           : 'Add a finished book to unlock your personalized Reading Wrapped cards and genre breakdowns.';
       }
 
