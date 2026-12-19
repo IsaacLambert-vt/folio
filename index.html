@@ -57,6 +57,8 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade { animation: fadeIn 0.2s ease-out; }
+    .shortlist-dragging { opacity: 0.65; transform: scale(1.02); box-shadow: 0 12px 28px rgba(35, 28, 24, 0.18); z-index: 20; border-color: #C25E40 !important; }
+    .shortlist-drag-over { border-color: #C25E40 !important; background-color: #FBF3EC !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -431,6 +433,30 @@
     </div>
   </div>
 
+  <!-- ================= MODAL: SHORTLIST BOOK DETAILS ================= -->
+  <div id="bookInfoModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white border border-borderWarm rounded-2xl w-full max-w-md max-h-[88vh] overflow-y-auto shadow-xl p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex gap-3 items-start min-w-0">
+          <img id="biCover" src="" alt="" onerror="this.style.display='none'" class="w-16 h-24 object-cover rounded-lg border border-borderWarm shadow-sm shrink-0 bg-cream" />
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta">Shortlist Details</p>
+            <h3 id="biTitle" class="font-serif text-xl font-bold text-espresso leading-snug break-words mt-0.5"></h3>
+            <p id="biAuthor" class="text-xs text-muted mt-0.5"></p>
+          </div>
+        </div>
+        <button type="button" data-close-modal="bookInfoModal" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-muted shrink-0">✕</button>
+      </div>
+      <div id="biMeta" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+      <div id="biDescription" class="text-sm text-espresso/90 leading-relaxed bg-cream/60 border border-borderWarm rounded-xl p-3.5 whitespace-pre-line"></div>
+      <div id="biSubjects" class="flex flex-wrap gap-1.5"></div>
+      <div class="flex items-center justify-between pt-2 border-t border-borderWarm">
+        <button type="button" data-close-modal="bookInfoModal" class="px-3.5 py-2 rounded-xl border border-borderWarm text-xs font-semibold text-muted hover:text-espresso">Close</button>
+        <button type="button" id="biStartReadingBtn" class="px-4 py-2 rounded-xl bg-espresso text-cream text-xs font-semibold hover:bg-espresso/90">Start Reading →</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 inset-x-4 sm:inset-x-auto sm:right-5 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
 
@@ -635,7 +661,7 @@
     }
 
     window.addEventListener('popstate', (e) => {
-      const openModals = ['bookModal', 'dataModal', 'similarModal', 'quickAddModal', 'shareModal']
+      const openModals = ['bookModal', 'dataModal', 'similarModal', 'quickAddModal', 'shareModal', 'bookInfoModal']
         .filter(id => !document.getElementById(id).classList.contains('hidden'));
       if (openModals.length) {
         openModals.forEach(id => document.getElementById(id).classList.add('hidden'));
@@ -650,7 +676,7 @@
     let touchStartX = 0, touchStartY = 0, touchIgnore = false;
     const mainEl = document.getElementById('mainContent');
     mainEl.addEventListener('touchstart', (e) => {
-      touchIgnore = Boolean(e.target.closest('input, textarea, select, button, #tabBar, [role="dialog"]'));
+      touchIgnore = Boolean(e.target.closest('input, textarea, select, button, #tabBar, [role="dialog"], [data-shortlist-item]'));
       if (touchIgnore || e.touches.length !== 1) return;
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
@@ -860,14 +886,17 @@
         container.innerHTML = `<div class="col-span-full text-center py-12 text-muted text-sm">Your shortlist is empty. Try <strong>Discover</strong> or <strong>✨ Quick-Add from Text</strong>!</div>`;
         return;
       }
-      container.innerHTML = state.shortlist.map(b => `
-        <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
-          <div class="flex gap-3 items-start">
-            <img src="${getCoverUrl(b.title)}" alt="" onerror="this.style.display='none'" class="w-11 h-16 object-cover rounded-lg border border-borderWarm shrink-0 bg-cream" />
-            <div class="min-w-0">
-              <h4 class="font-serif text-base font-bold text-espresso leading-snug break-words">${escapeHTML(b.title)}</h4>
+      container.innerHTML = state.shortlist.map((b, idx) => `
+        <article data-shortlist-item data-id="${escapeHTML(b.id)}" data-idx="${idx}" draggable="true" class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3 transition select-none cursor-pointer">
+          <div class="flex gap-3 items-start" data-action="view-shortlist-info" data-id="${escapeHTML(b.id)}">
+            <img src="${getCoverUrl(b.title)}" alt="" onerror="this.style.display='none'" class="w-11 h-16 object-cover rounded-lg border border-borderWarm shrink-0 bg-cream pointer-events-none" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="font-serif text-base font-bold text-espresso leading-snug break-words">${escapeHTML(b.title)}</h4>
+                <span class="drag-handle text-muted/60 text-sm px-1 cursor-grab shrink-0" title="Hold & drag to reorder">⋮⋮</span>
+              </div>
               <p class="text-xs text-muted">${escapeHTML(b.author || 'Unknown Author')}</p>
-              ${b.notes ? `<p class="text-[11px] text-espresso/80 mt-1">${escapeHTML(b.notes)}</p>` : ''}
+              ${b.notes ? `<p class="text-[11px] text-espresso/80 mt-1 line-clamp-2">${escapeHTML(b.notes)}</p>` : `<p class="text-[10px] text-terracotta/80 mt-1">Tap for description & info · Hold to reorder</p>`}
             </div>
           </div>
           <div class="flex items-center justify-between pt-2 border-t border-borderWarm/70">
@@ -875,126 +904,143 @@
             <button type="button" data-action="start-shortlist" data-id="${escapeHTML(b.id)}" class="px-3 py-1.5 rounded-lg bg-espresso text-cream text-xs font-semibold hover:bg-espresso/90">Start Reading →</button>
           </div>
         </article>`).join('');
+      bindShortlistDragAndDrop();
     }
 
-    function renderAiPicks() {
-      const container = document.getElementById('aiPicksList');
-      if (!state.aiPicks.length) {
-        container.innerHTML = `<div class="col-span-full text-center py-12 text-muted text-sm">Tap <strong>✨ Generate AI Picks</strong> above to get personalized recommendations.</div>`;
-        return;
-      }
-      container.innerHTML = state.aiPicks.map((p, idx) => `
-        <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
-          <div>
-            <h4 class="font-serif text-lg font-bold text-espresso">${escapeHTML(p.title)}</h4>
-            <p class="text-xs text-muted">${escapeHTML(p.author)}</p>
-            <p class="text-xs text-espresso/85 mt-2">${escapeHTML(p.reason)}</p>
-          </div>
-          <div class="flex justify-end">
-            <button type="button" data-action="add-ai-pick" data-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-terracottaSoft text-terracotta text-xs font-semibold hover:bg-terracotta hover:text-white transition">+ Add to Shortlist</button>
-          </div>
-        </article>`).join('');
-    }
+    // Hold & Drag Reordering for Shortlist (Desktop + Mobile Touch)
+    let suppressNextShortlistClick = false;
+    function bindShortlistDragAndDrop() {
+      const container = document.getElementById('shortlistList');
+      const items = [...container.querySelectorAll('[data-shortlist-item]')];
+      let dragSrcId = null;
 
-    function renderStats() {
-      const total = state.books.length;
-      const avg = total ? (state.books.reduce((s, b) => s + (Number(b.rating) || 0), 0) / total).toFixed(2) : '—';
-      const favs = state.books.filter(b => b.isAllTimeFavorite).length;
-      const yearNow = new Date().getFullYear();
-      const thisYear = state.books.filter(b => Number(b.year) === yearNow).length;
+      const moveShortlistItem = async (fromId, toId) => {
+        if (!fromId || !toId || fromId === toId) return;
+        const fromIdx = state.shortlist.findIndex(b => b.id === fromId);
+        const toIdx = state.shortlist.findIndex(b => b.id === toId);
+        if (fromIdx < 0 || toIdx < 0) return;
+        const [moved] = state.shortlist.splice(fromIdx, 1);
+        state.shortlist.splice(toIdx, 0, moved);
+        await persistState();
+        showToast('Shortlist order updated', 'success');
+      };
 
-      document.getElementById('statsSummaryCards').innerHTML = [
-        { label: 'Total Read', value: total },
-        { label: `Read in ${yearNow}`, value: thisYear },
-        { label: 'Avg Rating', value: avg },
-        { label: 'All-Time Favs', value: favs },
-      ].map(c => `
-        <div class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm">
-          <p class="text-[11px] font-semibold text-muted uppercase tracking-wider">${c.label}</p>
-          <p class="font-serif text-2xl sm:text-3xl font-bold text-espresso mt-1">${c.value}</p>
-        </div>`).join('');
+      items.forEach(item => {
+        // Desktop HTML5 drag & drop
+        item.addEventListener('dragstart', (e) => {
+          dragSrcId = item.dataset.id;
+          item.classList.add('shortlist-dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', dragSrcId);
+        });
+        item.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (item.dataset.id !== dragSrcId) item.classList.add('shortlist-drag-over');
+        });
+        item.addEventListener('dragleave', () => item.classList.remove('shortlist-drag-over'));
+        item.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          item.classList.remove('shortlist-drag-over');
+          await moveShortlistItem(dragSrcId, item.dataset.id);
+        });
+        item.addEventListener('dragend', () => {
+          item.classList.remove('shortlist-dragging');
+          items.forEach(i => i.classList.remove('shortlist-drag-over'));
+        });
 
-      const counts = {};
-      state.books.forEach(b => {
-        const k = b.mainCategory || 'Other';
-        counts[k] = (counts[k] || 0) + 1;
+        // Mobile long-press hold & drag
+        let holdTimer = null;
+        let isTouchDragging = false;
+        let currentTargetId = null;
+
+        item.addEventListener('touchstart', (e) => {
+          if (e.target.closest('button')) return;
+          dragSrcId = item.dataset.id;
+          holdTimer = setTimeout(() => {
+            isTouchDragging = true;
+            suppressNextShortlistClick = true;
+            item.classList.add('shortlist-dragging');
+            if (navigator.vibrate) navigator.vibrate(25);
+          }, 320);
+        }, { passive: true });
+
+        item.addEventListener('touchmove', (e) => {
+          if (!isTouchDragging) {
+            clearTimeout(holdTimer);
+            return;
+          }
+          e.preventDefault();
+          const touch = e.touches[0];
+          const elUnder = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('[data-shortlist-item]');
+          items.forEach(i => i.classList.remove('shortlist-drag-over'));
+          if (elUnder && elUnder.dataset.id !== dragSrcId) {
+            elUnder.classList.add('shortlist-drag-over');
+            currentTargetId = elUnder.dataset.id;
+          }
+        }, { passive: false });
+
+        const finishTouchDrag = async () => {
+          clearTimeout(holdTimer);
+          if (isTouchDragging) {
+            isTouchDragging = false;
+            item.classList.remove('shortlist-dragging');
+            items.forEach(i => i.classList.remove('shortlist-drag-over'));
+            if (currentTargetId) await moveShortlistItem(dragSrcId, currentTargetId);
+            currentTargetId = null;
+            setTimeout(() => { suppressNextShortlistClick = false; }, 120);
+          }
+        };
+        item.addEventListener('touchend', finishTouchDrag);
+        item.addEventListener('touchcancel', finishTouchDrag);
       });
-      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-      const max = sorted[0]?.[1] || 1;
-      document.getElementById('categoryBreakdown').innerHTML = sorted.length
-        ? sorted.map(([cat, n]) => `
-            <div class="space-y-1">
-              <div class="flex justify-between text-xs font-medium text-espresso"><span>${escapeHTML(cat)}</span><span>${n}</span></div>
-              <div class="h-2.5 rounded-full bg-cream overflow-hidden">
-                <div class="h-full rounded-full bg-terracotta" style="width:${Math.round((n / max) * 100)}%"></div>
-              </div>
-            </div>`).join('')
-        : `<p class="text-xs text-muted">Add books to see your category breakdown.</p>`;
     }
 
-    function renderShareCard(b) {
-      const canvas = document.getElementById('shareCanvas');
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#FAF6F0';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#C25E40';
-      ctx.fillRect(0, 0, canvas.width, 18);
-      ctx.fillStyle = '#231C18';
-      ctx.font = 'bold 42px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText((b.title || '').slice(0, 28), canvas.width / 2, 260);
-      ctx.fillStyle = '#7A6C61';
-      ctx.font = '26px sans-serif';
-      ctx.fillText(b.author || '', canvas.width / 2, 320);
+    // Open Library Description & Details Modal for Shortlist
+    let activeInfoBookId = null;
+    async function openShortlistBookInfo(book) {
+      activeInfoBookId = book.id;
+      const coverEl = document.getElementById('biCover');
+      coverEl.style.display = '';
+      coverEl.src = getCoverUrl(book.title);
+      document.getElementById('biTitle').textContent = book.title || 'Untitled';
+      document.getElementById('biAuthor').textContent = book.author || 'Unknown Author';
+      document.getElementById('biMeta').innerHTML = '';
+      document.getElementById('biSubjects').innerHTML = '';
+      document.getElementById('biDescription').textContent = 'Loading description from Open Library…';
+      openModal('bookInfoModal');
 
-      const r = Number(b.rating) || 0;
-      const full = Math.floor(r);
-      const half = r - full >= 0.5 ? 1 : 0;
-      const empty = Math.max(0, 5 - full - half);
-      ctx.fillStyle = '#D97706';
-      ctx.font = '44px sans-serif';
-      ctx.fillText(`${'★'.repeat(full)}${half ? '½' : ''}${'☆'.repeat(empty)}  ${r}`, canvas.width / 2, 410);
-
-      if (b.notes) {
-        ctx.fillStyle = '#231C18';
-        ctx.font = 'italic 24px Georgia, serif';
-        ctx.fillText(`“${b.notes.slice(0, 70)}${b.notes.length > 70 ? '…' : ''}”`, canvas.width / 2, 540);
-      }
-      ctx.fillStyle = '#C25E40';
-      ctx.font = 'bold 20px sans-serif';
-      ctx.fillText('FOLIO · READING COMPANION', canvas.width / 2, 830);
-      openModal('shareModal');
-    }
-
-    // Open Library Search (Discover, Modal, Library Bar)
-    async function runDiscoverSearch() {
-      const q = document.getElementById('discoverQuery').value.trim();
-      const box = document.getElementById('discoverResults');
-      if (!q) return;
-      box.innerHTML = `<div class="col-span-full text-center py-8 text-muted text-sm">Searching Open Library…</div>`;
       try {
-        const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12`);
+        const q = `${book.title || ''} ${book.author || ''}`.trim();
+        const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=1`);
         const data = await res.json();
-        const docs = data.docs || [];
-        box.innerHTML = docs.length ? docs.map(d => {
-          const title = d.title || 'Untitled';
-          const author = (d.author_name && d.author_name[0]) || 'Unknown Author';
-          return `
-            <article class="bg-white border border-borderWarm rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
-              <div class="flex gap-3 items-start">
-                <img src="${getCoverUrl(title)}" alt="" onerror="this.style.display='none'" class="w-11 h-16 object-cover rounded-lg border border-borderWarm shrink-0 bg-cream" />
-                <div class="min-w-0">
-                  <h4 class="font-serif text-base font-bold text-espresso leading-snug break-words">${escapeHTML(title)}</h4>
-                  <p class="text-xs text-muted">${escapeHTML(author)}</p>
-                </div>
-              </div>
-              <div class="flex justify-end">
-                <button type="button" data-action="discover-add" data-title="${escapeHTML(title)}" data-author="${escapeHTML(author)}" class="px-3 py-1.5 rounded-lg bg-terracottaSoft text-terracotta text-xs font-semibold hover:bg-terracotta hover:text-white transition">+ Shortlist</button>
-              </div>
-            </article>`;
-        }).join('') : `<div class="col-span-full text-center py-8 text-muted text-sm">No results found.</div>`;
+        const doc = data.docs?.[0];
+
+        const metaParts = [];
+        if (doc?.first_publish_year) metaParts.push(`<span class="px-2 py-0.5 rounded-full bg-cream border border-borderWarm text-espresso font-medium">First published ${escapeHTML(doc.first_publish_year)}</span>`);
+        if (doc?.number_of_pages_median) metaParts.push(`<span class="px-2 py-0.5 rounded-full bg-cream border border-borderWarm text-espresso font-medium">~${escapeHTML(doc.number_of_pages_median)} pages</span>`);
+        if (doc?.ratings_average) metaParts.push(`<span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-medium">★ ${Number(doc.ratings_average).toFixed(1)} avg</span>`);
+        document.getElementById('biMeta').innerHTML = metaParts.join('');
+
+        let description = '';
+        if (doc?.key) {
+          const workRes = await fetch(`https://openlibrary.org${doc.key}.json`);
+          if (workRes.ok) {
+            const work = await workRes.json();
+            description = typeof work.description === 'string'
+              ? work.description
+              : (work.description?.value || '');
+            if (Array.isArray(work.subjects) && work.subjects.length) {
+              document.getElementById('biSubjects').innerHTML = work.subjects.slice(0, 6)
+                .map(s => `<span class="px-2 py-0.5 rounded-full bg-terracottaSoft/60 text-terracotta text-[10px] font-medium">${escapeHTML(s)}</span>`)
+                .join('');
+            }
+          }
+        }
+        document.getElementById('biDescription').textContent = description
+          ? description
+          : (book.notes ? `Your note:\n${book.notes}` : 'No description found on Open Library for this title.');
       } catch (err) {
-        box.innerHTML = `<div class="col-span-full text-center py-8 text-rose-600 text-sm">Could not reach Open Library.</div>`;
+        document.getElementById('biDescription').textContent = book.notes || 'Could not load book details right now.';
       }
     }
 
@@ -1057,34 +1103,34 @@
                     <p class="text-[11px] text-muted truncate">${escapeHTML(author)}</p>
                   </div>
                   <button type="button" data-action="discover-add" data-title="${escapeHTML(title)}" data-author="${escapeHTML(author)}" class="px-2.5 py-1 rounded-lg bg-terracotta text-white text-[11px] font-semibold shrink-0">+ Queue</button>
-                </div>`;
-            }).join('')}
-          </div>`;
-        document.getElementById('hideLibOpenLibBtn')?.addEventListener('click', () => box.classList.add('hidden'));
-      } catch (e) {
-        box.classList.add('hidden');
-      }
-    }
-
-    // Event Bindings
-    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-    document.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.closeModal)));
-    document.getElementById('headerPrimaryBtn').addEventListener('click', () => {
-      openBookModal({ status: activeTab === 'shortlist' ? 'shortlist' : activeTab === 'reading' ? 'reading' : 'read' });
-    });
-    document.getElementById('openDataModalBtn').addEventListener('click', () => {
-      document.getElementById('geminiKeyInput').value = getGeminiKey();
-      openModal('dataModal');
-    });
-    document.getElementById('saveGeminiKeyBtn').addEventListener('click', () => {
-      localStorage.setItem(GEMINI_KEY_STORAGE, document.getElementById('geminiKeyInput').value.trim());
-      showToast('Gemini API key saved on this device!', 'success');
-    });
-    document.getElementById('openQuickAddModalBtn').addEventListener('click', () => openModal('quickAddModal'));
+    let discoverSearchTimer = null;
+    let modalSearchTimer = null;
     document.getElementById('discoverSearchBtn').addEventListener('click', runDiscoverSearch);
     document.getElementById('discoverQuery').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runDiscoverSearch(); } });
+    document.getElementById('discoverQuery').addEventListener('input', () => {
+      clearTimeout(discoverSearchTimer);
+      const q = document.getElementById('discoverQuery').value.trim();
+      if (q.length < 2) { document.getElementById('discoverResults').innerHTML = ''; return; }
+      discoverSearchTimer = setTimeout(runDiscoverSearch, 380);
+    });
     document.getElementById('bfSearchBtn').addEventListener('click', runModalBookSearch);
     document.getElementById('bfSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runModalBookSearch(); } });
+    document.getElementById('bfSearchInput').addEventListener('input', () => {
+      clearTimeout(modalSearchTimer);
+      const q = document.getElementById('bfSearchInput').value.trim();
+      if (q.length < 2) { document.getElementById('bfSearchResults').classList.add('hidden'); return; }
+      modalSearchTimer = setTimeout(runModalBookSearch, 380);
+    });
+    document.getElementById('biStartReadingBtn').addEventListener('click', async () => {
+      if (!activeInfoBookId) return;
+      const b = state.shortlist.find(x => x.id === activeInfoBookId);
+      if (!b) return;
+      state.shortlist = state.shortlist.filter(x => x.id !== activeInfoBookId);
+      state.currentBooks.unshift({ id: uid(), title: b.title, author: b.author, totalPages: 300, currentPage: 0 });
+      closeModal('bookInfoModal');
+      await persistState();
+      switchTab('reading');
+    });
     document.getElementById('bfYearUnknown').addEventListener('change', (e) => {
       const yr = document.getElementById('bfYear');
       yr.disabled = e.target.checked;
@@ -1382,6 +1428,10 @@ Recommend 6 completely NEW books NOT in the list above. Return a JSON array of o
         state.currentBooks.unshift({ id: uid(), title: b.title, author: b.author, totalPages: 300, currentPage: 0 });
         await persistState();
         switchTab('reading');
+      } else if (action === 'view-shortlist-info') {
+        if (suppressNextShortlistClick) return;
+        const b = state.shortlist.find(x => x.id === id);
+        if (b) openShortlistBookInfo(b);
       } else if (action === 'discover-add') {
         state.shortlist.unshift({ id: uid(), title: btn.dataset.title, author: btn.dataset.author, createdAt: Date.now() });
         await persistState();
