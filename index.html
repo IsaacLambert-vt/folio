@@ -2539,7 +2539,7 @@
                   </div>
                 `).join('') || `<p class="text-sm text-muted text-center py-4">No suggestions found.</p>`;
               } catch (err) {
-                body.innerHTML = `<p class="text-sm text-red-700 text-center py-4">Could not reach Gemini right now. Check your API key in Data → ✨ Gemini API Key.</p>`;
+                body.innerHTML = `<p class="text-sm text-red-700 text-center py-4">${escapeHTML(err && err.message ? err.message : 'Could not reach Gemini right now.')}</p>`;
               }
             })();
           } else if (action === 'delete-book') {
