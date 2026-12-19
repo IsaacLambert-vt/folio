@@ -637,15 +637,17 @@
 
     // Gemini API Helper
     function getGeminiKey() {
-      return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
     }
-
-    async function callGemini(prompt, { json = false } = {}) {
+    async function callGemini(prompt, { json = false, temperature = 0.7 } = {}) {
       const key = getGeminiKey();
       if (!key) throw new Error('No Gemini API key saved yet. Tap Data → ✨ Gemini API Key to add yours.');
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
-      const body = { contents: [{ parts: [{ text: prompt }] }] };
-      if (json) body.generationConfig = { responseMimeType: 'application/json' };
+      const body = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature }
+      };
+      if (json) body.generationConfig.responseMimeType = 'application/json';
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1266,30 +1268,32 @@
       }
     });
 
-    // Generate AI Picks (strictly excludes existing books)
+    // Generate AI Picks (strictly excludes existing books + previous picks for variety)
     document.getElementById('generateAiPicksBtn').addEventListener('click', async () => {
       const btn = document.getElementById('generateAiPicksBtn');
       const listEl = document.getElementById('aiPicksList');
       btn.disabled = true;
       btn.textContent = '✨ Thinking…';
-      listEl.innerHTML = `<div class="col-span-full text-center py-10 text-muted text-sm">✨ Asking Gemini for fresh picks you haven't read yet…</div>`;
+      listEl.innerHTML = `<div class="col-span-full text-center py-10 text-muted text-sm">✨ Asking Gemini for fresh picks you haven't seen yet…</div>`;
       try {
-        const allExisting = [...state.books, ...state.currentBooks, ...state.shortlist, ...state.dnfBooks];
+        const previousPicks = Array.isArray(state.aiPicks) ? state.aiPicks : [];
+        const allExisting = [...state.books, ...state.currentBooks, ...state.shortlist, ...state.dnfBooks, ...previousPicks];
         const excludedTitles = allExisting.map(b => `${b.title} by ${b.author || ''}`.trim());
         const excludedSet = new Set(allExisting.map(b => (b.title || '').trim().toLowerCase()).filter(Boolean));
         const favorites = state.books.filter(b => b.isAllTimeFavorite).map(b => `${b.title} by ${b.author} (${b.rating}★)`);
         const highRated = state.books.filter(b => !b.isAllTimeFavorite && Number(b.rating) >= 4).map(b => `${b.title} by ${b.author} (${b.rating}★)`);
+        const varietySeed = Math.floor(Math.random() * 1000000);
 
-        const prompt = `You are a book recommendation engine.
+        const prompt = `You are a creative book recommendation engine (request seed #${varietySeed}).
 All-Time Favorites (weight extra heavily): ${favorites.join('; ') || 'None yet'}
 Other highly rated reads: ${highRated.join('; ') || 'None yet'}
-IMPORTANT: Do NOT recommend ANY of these books (already read, reading, shortlisted, or DNF):
+IMPORTANT: Do NOT recommend ANY of these books (already read, reading, shortlisted, DNF, or previously suggested):
 ${excludedTitles.join('; ') || 'None'}
-Recommend 6 completely NEW books NOT in the list above. Return a JSON array of objects with keys "title", "author", and "reason" (1 concise sentence).`;
+Recommend 6 completely NEW, varied, and surprising books NOT in the list above—avoid repeating the most obvious generic bestsellers. Return a JSON array of objects with keys "title", "author", and "reason" (1 concise sentence).`;
 
-        const rawPicks = await callGemini(prompt, { json: true });
+        const rawPicks = await callGemini(prompt, { json: true, temperature: 1.0 });
         const freshPicks = (Array.isArray(rawPicks) ? rawPicks : []).filter(p => p && p.title && !excludedSet.has(p.title.trim().toLowerCase()));
-        if (!freshPicks.length) throw new Error('All returned picks were already in your library—try generating again!');
+        if (!freshPicks.length) throw new Error('All returned picks were already in your library or previous picks—try clicking again!');
         state.aiPicks = freshPicks;
         await persistState();
         showToast(`Generated ${freshPicks.length} fresh picks!`, 'success');
