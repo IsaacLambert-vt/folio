@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -294,6 +294,7 @@
             <label class="block text-xs font-semibold text-espresso mb-1">Category</label>
             <select id="bfMainCategory" class="w-full px-3 py-2 rounded-xl border border-borderWarm bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/30">
               <option value="Fiction">Fiction</option>
+              <option value="Nonfiction">Nonfiction</option>
               <option value="Biography">Biography</option>
               <option value="History">History</option>
               <option value="Science & Tech">Science & Tech</option>
@@ -529,6 +530,7 @@
 
     const CATEGORY_COLORS = {
       'Fiction': 'bg-amber-50 text-amber-800 border-amber-200',
+      'Nonfiction': 'bg-stone-100 text-stone-800 border-stone-300',
       'Biography': 'bg-orange-50 text-orange-800 border-orange-200',
       'History': 'bg-yellow-50 text-yellow-800 border-yellow-200',
       'Science & Tech': 'bg-sky-50 text-sky-800 border-sky-200',
@@ -1215,11 +1217,13 @@
           const author = (d.author_name && d.author_name[0]) || 'Unknown Author';
           const pages = d.number_of_pages_median || '';
           const year = d.first_publish_year || '';
+          const key = d.key || '';
+          const subjects = Array.isArray(d.subject) ? d.subject.slice(0, 15).join(', ') : '';
           return `
-            <button type="button" data-action="modal-autofill" data-title="${escapeHTML(title)}" data-author="${escapeHTML(author)}" data-pages="${escapeHTML(pages)}" class="w-full text-left px-2.5 py-2 rounded-lg bg-white hover:bg-terracottaSoft/50 border border-borderWarm transition flex items-center justify-between gap-2">
+            <button type="button" data-action="modal-autofill" data-key="${escapeHTML(key)}" data-title="${escapeHTML(title)}" data-author="${escapeHTML(author)}" data-pages="${escapeHTML(pages)}" data-year="${escapeHTML(year)}" data-subjects="${escapeHTML(subjects)}" class="w-full text-left px-2.5 py-2 rounded-lg bg-white hover:bg-terracottaSoft/50 border border-borderWarm transition flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <p class="text-xs font-semibold text-espresso truncate">${escapeHTML(title)}</p>
-                <p class="text-[11px] text-muted truncate">${escapeHTML(author)}${year ? ` · ${year}` : ''}</p>
+                <p class="text-[11px] text-muted truncate">${escapeHTML(author)}${year ? ` · ${year}` : ''}${pages ? ` · ${pages}p` : ''}</p>
               </div>
               <span class="text-[10px] font-semibold text-terracotta shrink-0">Use →</span>
             </button>`;
@@ -1227,6 +1231,28 @@
       } catch (err) {
         box.innerHTML = `<p class="text-xs text-rose-600 py-1">Search failed.</p>`;
       }
+    }
+
+    function inferCategoryFromSubjects(subjectsStr = '') {
+      const s = subjectsStr.toLowerCase();
+      if (!s) return 'Fiction';
+      if (/biography|autobiography|memoir|biographies/.test(s)) return 'Biography';
+      if (/history|historical|world war|olympics|rowing|true story/.test(s)) return 'History';
+      if (/science|technology|physics|biology|computer|space|nature|medicine/.test(s)) return 'Science & Tech';
+      if (/business|economics|finance|leadership|management|entrepreneur/.test(s)) return 'Business';
+      if (/self-help|psychology|productivity|habits|personal development/.test(s)) return 'Self-Help';
+      if (/science fiction|sci-fi|fantasy|dystopia|magic/.test(s)) return 'Sci-Fi & Fantasy';
+      if (/mystery|thriller|detective|crime|suspense/.test(s)) return 'Mystery & Thriller';
+      if (/philosophy|ethics|stoicism/.test(s)) return 'Philosophy';
+      if (/nonfiction|non-fiction|essays|journalism|sports|sociology|politics/.test(s)) return 'Nonfiction';
+      return 'Fiction';
+    }
+
+    function inferSubGenreFromSubjects(subjectsStr = '', mainCategory = '') {
+      const parts = subjectsStr.split(',').map(s => s.trim()).filter(Boolean);
+      const skip = new Set([mainCategory.toLowerCase(), 'fiction', 'nonfiction', 'non-fiction', 'general', 'accessible book', 'protected daisy', 'in library']);
+      const pick = parts.find(p => !skip.has(p.toLowerCase()) && p.length <= 28);
+      return pick || '';
     }
 
     let libSearchTimer = null;
@@ -1587,11 +1613,50 @@ Recommend 6 completely NEW, varied, and surprising books NOT in the list above�
         await persistState();
         showToast(`Added “${btn.dataset.title}” to Shortlist!`, 'success');
       } else if (action === 'modal-autofill') {
-        document.getElementById('bfTitle').value = btn.dataset.title || '';
-        document.getElementById('bfAuthor').value = btn.dataset.author || '';
-        if (btn.dataset.pages) document.getElementById('bfTotalPages').value = btn.dataset.pages;
+        const title = btn.dataset.title || '';
+        const author = btn.dataset.author || '';
+        const pages = btn.dataset.pages || '';
+        const year = btn.dataset.year || '';
+        const subjects = btn.dataset.subjects || '';
+        const key = btn.dataset.key || '';
+
+        document.getElementById('bfTitle').value = title;
+        document.getElementById('bfAuthor').value = author;
+        if (pages) document.getElementById('bfTotalPages').value = pages;
+        if (year) {
+          document.getElementById('bfYearUnknown').checked = false;
+          document.getElementById('bfYear').disabled = false;
+          document.getElementById('bfYear').value = year;
+        }
+        const guessedCat = inferCategoryFromSubjects(subjects);
+        document.getElementById('bfMainCategory').value = guessedCat;
+        const subGenre = inferSubGenreFromSubjects(subjects, guessedCat);
+        if (subGenre) document.getElementById('bfSubCategory').value = subGenre;
         document.getElementById('bfSearchResults').classList.add('hidden');
-        showToast(`Auto-filled “${btn.dataset.title}”!`, 'success');
+        showToast(`Auto-filled “${title}” as ${guessedCat}!`, 'success');
+
+        // Also pull richer work description & subjects from Open Library if notes are empty
+        if (key && !document.getElementById('bfNotes').value.trim()) {
+          try {
+            const workRes = await fetch(`https://openlibrary.org${key}.json`);
+            if (workRes.ok) {
+              const work = await workRes.json();
+              const desc = typeof work.description === 'string'
+                ? work.description
+                : (work.description?.value || '');
+              if (desc) document.getElementById('bfNotes').value = desc.slice(0, 600);
+              if (Array.isArray(work.subjects) && work.subjects.length) {
+                const betterSubjects = work.subjects.slice(0, 15).join(', ');
+                const betterCat = inferCategoryFromSubjects(betterSubjects);
+                if (betterCat) document.getElementById('bfMainCategory').value = betterCat;
+                const betterSub = inferSubGenreFromSubjects(betterSubjects, betterCat);
+                if (betterSub && !document.getElementById('bfSubCategory').value) {
+                  document.getElementById('bfSubCategory').value = betterSub;
+                }
+              }
+            }
+          } catch (e) {}
+        }
       } else if (action === 'add-ai-pick') {
         const p = state.aiPicks[Number(btn.dataset.idx)];
         if (!p) return;
