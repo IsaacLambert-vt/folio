@@ -631,7 +631,8 @@
     let activeInfoSource = null;
     let activeNotesBookId = null;
     let rnSelectedType = 'note';
-
+    const TAB_STORAGE_KEY = 'folio_active_tab_v1';
+    const coverBackfillInFlight = new Set();
     const CURATED_PICKS_POOL = [
       { title: 'The Boys in the Boat', author: 'Daniel James Brown', category: 'Nonfiction', reason: 'Gripping underdog story of the 1936 Olympic rowing crew.' },
       { title: 'Endurance', author: 'Alfred Lansing', category: 'History', reason: 'Unbelievable true survival epic in Antarctica.' },
@@ -765,6 +766,7 @@
     // =========================================================================
     function switchTab(tab) {
       activeTab = tab;
+      try { localStorage.setItem(TAB_STORAGE_KEY, tab); } catch {}
       ['library', 'reading', 'shortlist', 'discover', 'stats'].forEach(id => {
         document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab);
       });
@@ -805,8 +807,9 @@
     //  RENDERING
     // =========================================================================
     function renderCoverMarkup(b, sizeClass = 'w-full aspect-[2/3]') {
-      if (b.coverUrl) {
-        return `<img src="${escapeHTML(b.coverUrl)}" alt="${escapeHTML(b.title)}" class="${sizeClass} object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+      const safeCover = (b.coverUrl || '').replace(/^http:\/\//i, 'https://');
+      if (safeCover) {
+        return `<img src="${escapeHTML(safeCover)}" alt="${escapeHTML(b.title)}" loading="lazy" class="${sizeClass} object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
                 <div style="display:none" class="${sizeClass} bg-gradient-to-br ${getCoverGradient(b.title)} p-3 flex-col justify-between text-white">
                   <span class="font-serif text-sm font-bold leading-snug line-clamp-3">${escapeHTML(b.title)}</span>
                   <span class="text-[10px] uppercase tracking-wider text-white/80 truncate">${escapeHTML(b.author || '')}</span>
@@ -818,312 +821,31 @@
               </div>`;
     }
 
-    function renderLibrary() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const cat = document.getElementById('categoryFilter').value;
-      const sort = document.getElementById('sortSelect').value;
+    async function backfillMissingCovers() {
+      const allBooks = [...state.books, ...state.currentBooks, ...state.shortlist];
+      const missing = allBooks.filter(b => b && b.title && !b.coverUrl && !coverBackfillInFlight.has(b.id));
+      if (!missing.length) return;
 
-      let list = state.books.filter(b => {
-        if (activeShelf === 'dnf' && !b.dnf) return false;
-        if (activeShelf !== 'dnf' && b.dnf) return false;
-        if (activeShelf === 'favorites' && !b.favorite) return false;
-        if (activeShelf === 'reread' && !b.reread) return false;
-        if (activeShelf === 'quotes' && !b.notes) return false;
-        if (cat !== 'all' && b.category !== cat) return false;
-        if (q) {
-          const hay = `${b.title} ${b.author} ${b.notes || ''} ${b.subgenre || ''}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+      let updated = false;
+      // Fetch in small batches to avoid hammering Open Library
+      for (const book of missing.slice(0, 8)) {
+        coverBackfillInFlight.add(book.id);
+        try {
+          const url = `https://openlibrary.org/search.json?title=${encodeURIComponent(book.title)}&author=${encodeURIComponent(book.author || '')}&limit=1&fields=cover_i`;
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const coverId = data.docs?.[0]?.cover_i;
+          if (coverId) {
+            book.coverUrl = `https://covers.openlibrary.org/b/id/${coverId}-M.jpg`;
+            updated = true;
+          }
+        } catch {
+          // Ignore network errors during background cover fetch
         }
-        return true;
-      });
-
-      list.sort((a, b) => {
-        if (sort === 'title') return (a.title || '').localeCompare(b.title || '');
-        if (sort === 'rating') return (b.rating || 0) - (a.rating || 0);
-        const da = (Number(a.year) || 0) * 100 + (Number(a.month) || 0);
-        const db = (Number(b.year) || 0) * 100 + (Number(b.month) || 0);
-        return db - da;
-      });
-
-      // Shelf pill active styling
-      document.querySelectorAll('.shelf-pill').forEach(btn => {
-        const active = btn.dataset.shelf === activeShelf;
-        btn.className = `shelf-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-          active ? 'bg-espresso text-white' : 'bg-cream text-walnut hover:bg-borderWarm/60'
-        }`;
-      });
-
-      const grid = document.getElementById('libraryGrid');
-      const empty = document.getElementById('libraryEmpty');
-      if (!list.length) {
-        grid.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
       }
-      empty.classList.add('hidden');
-      const isCompact = state.viewMode === 'compact';
-      grid.className = isCompact
-        ? 'flex flex-col divide-y divide-borderWarm/60 bg-white rounded-3xl shadow-card overflow-hidden'
-        : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5';
-
-      if (isCompact) {
-        grid.innerHTML = list.map(b => {
-          const dateStr = formatFinishDate(b);
-          return `
-            <button type="button" data-action="view-library" data-id="${b.id}" class="w-full text-left flex items-center justify-between gap-3 px-4 py-3 hover:bg-paper/80 transition group">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-12 rounded-lg overflow-hidden shadow-sm shrink-0 bg-cream">
-                  ${renderCoverMarkup(b, 'w-full h-full')}
-                </div>
-                <div class="min-w-0">
-                  <h3 class="font-serif text-sm font-bold text-espresso truncate group-hover:text-terracotta transition">
-                    ${b.favorite ? '<span class="text-terracotta mr-1">♥</span>' : ''}${escapeHTML(b.title)}
-                  </h3>
-                  <p class="text-[11px] text-walnut/85 truncate">${escapeHTML(b.author || '')}${b.category ? ` · ${escapeHTML(b.category)}` : ''}</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-2.5 shrink-0">
-                ${dateStr ? `<span class="hidden sm:inline text-[11px] text-walnut/70 font-medium">${escapeHTML(dateStr)}</span>` : ''}
-                ${b.rating ? `<span class="px-2 py-0.5 rounded-full bg-cream text-espresso text-[11px] font-bold">${Number(b.rating).toFixed(1)} ★</span>` : ''}
-              </div>
-            </button>`;
-        }).join('');
-        return;
-      }
-
-      grid.innerHTML = list.map(b => {
-        const dateStr = formatFinishDate(b);
-        return `
-          <button type="button" data-action="view-library" data-id="${b.id}" class="text-left group focus:outline-none">
-            <div class="relative rounded-2xl overflow-hidden shadow-cover bg-cream transition duration-200 group-hover:-translate-y-1">
-              ${renderCoverMarkup(b)}
-              ${b.rating ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-espresso/85 text-white text-[10px] font-bold backdrop-blur-sm">${Number(b.rating).toFixed(1)} ★</span>` : ''}
-              ${b.favorite ? `<span class="absolute top-2 left-2 w-6 h-6 rounded-full bg-white/90 text-terracotta flex items-center justify-center text-xs shadow-sm">♥</span>` : ''}
-            </div>
-            <div class="pt-2.5 px-0.5">
-              <h3 class="font-serif text-sm font-bold text-espresso leading-snug line-clamp-2 group-hover:text-terracotta transition">${escapeHTML(b.title)}</h3>
-              <p class="text-[11px] text-walnut/85 truncate mt-0.5">${escapeHTML(b.author || '')}</p>
-              ${dateStr ? `<p class="text-[10px] text-walnut/65 font-medium mt-0.5">${escapeHTML(dateStr)}</p>` : ''}
-            </div>
-          </button>`;
-      }).join('');
-    }
-
-    function renderReading() {
-      const container = document.getElementById('readingList');
-      const empty = document.getElementById('readingEmpty');
-      if (!state.currentBooks.length) {
-        container.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
-      }
-      empty.classList.add('hidden');
-      const isCompact = state.viewMode === 'compact';
-      container.className = isCompact
-        ? 'flex flex-col divide-y divide-borderWarm/60 bg-white rounded-3xl shadow-card overflow-hidden'
-        : 'grid gap-4 sm:grid-cols-2';
-
-      if (isCompact) {
-        container.innerHTML = state.currentBooks.map(b => {
-          const noteCount = Array.isArray(b.readingNotes) ? b.readingNotes.length : 0;
-          return `
-            <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-paper/60 transition">
-              <button type="button" data-action="view-reading" data-id="${b.id}" class="flex items-center gap-3 min-w-0 text-left flex-1">
-                <div class="w-9 h-12 rounded-lg overflow-hidden shadow-sm shrink-0 bg-cream">${renderCoverMarkup(b, 'w-full h-full')}</div>
-                <div class="min-w-0">
-                  <div class="font-serif text-sm font-bold text-espresso truncate hover:text-terracotta">${escapeHTML(b.title)}</div>
-                  <div class="text-[11px] text-walnut truncate">${escapeHTML(b.author || '')}</div>
-                </div>
-              </button>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <a href="${playBooksUrl(b.title, b.author)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-cream text-[10px] font-semibold text-espresso">Play ↗</a>
-                <button type="button" data-action="open-notes" data-id="${b.id}" class="px-2.5 py-1.5 rounded-lg bg-paper border border-borderWarm text-[10px] font-semibold text-espresso">Notes${noteCount ? ` (${noteCount})` : ''}</button>
-                <button type="button" data-action="finish-reading" data-id="${b.id}" class="px-2.5 py-1.5 rounded-lg bg-terracotta text-white text-[10px] font-semibold">✓</button>
-              </div>
-            </div>`;
-        }).join('');
-        return;
-      }
-
-      container.innerHTML = state.currentBooks.map(b => {
-        const noteCount = Array.isArray(b.readingNotes) ? b.readingNotes.length : 0;
-        return `
-          <div class="bg-white rounded-3xl p-4 shadow-card flex gap-4">
-            <button type="button" data-action="view-reading" data-id="${b.id}" class="w-20 h-28 rounded-xl overflow-hidden shadow-cover shrink-0 bg-cream">
-              ${renderCoverMarkup(b, 'w-full h-full')}
-            </button>
-            <div class="flex-1 min-w-0 flex flex-col justify-between">
-              <div>
-                <button type="button" data-action="view-reading" data-id="${b.id}" class="text-left font-serif text-lg font-bold text-espresso hover:text-terracotta leading-snug line-clamp-2">${escapeHTML(b.title)}</button>
-                <p class="text-xs text-walnut truncate">${escapeHTML(b.author || '')}</p>
-              </div>
-              <div class="flex flex-wrap gap-1.5 pt-3">
-                <a href="${playBooksUrl(b.title, b.author)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-cream hover:bg-borderWarm/60 text-[11px] font-semibold text-espresso transition">Play Books ↗</a>
-                <button type="button" data-action="open-notes" data-id="${b.id}" class="px-3 py-1.5 rounded-xl bg-paper border border-borderWarm text-[11px] font-semibold text-espresso hover:border-terracotta/50 transition">Notes ${noteCount ? `(${noteCount})` : ''}</button>
-                <button type="button" data-action="finish-reading" data-id="${b.id}" class="px-3 py-1.5 rounded-xl bg-terracotta text-white text-[11px] font-semibold hover:bg-terracottaDark transition">✓ Finish</button>
-              </div>
-            </div>
-          </div>`;
-      }).join('');
-    }
-
-    function renderShortlist() {
-      const container = document.getElementById('shortlistGrid');
-      const empty = document.getElementById('shortlistEmpty');
-      if (!state.shortlist.length) {
-        container.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
-      }
-      empty.classList.add('hidden');
-      const isCompact = state.viewMode === 'compact';
-      container.className = isCompact
-        ? 'flex flex-col divide-y divide-borderWarm/60 bg-white rounded-3xl shadow-card overflow-hidden'
-        : 'grid gap-3.5 sm:grid-cols-2';
-
-      if (isCompact) {
-        container.innerHTML = state.shortlist.map(b => `
-          <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-paper/60 transition">
-            <button type="button" data-action="view-shortlist" data-id="${b.id}" class="flex items-center gap-3 min-w-0 text-left flex-1">
-              <div class="w-8 h-11 rounded-lg overflow-hidden shadow-sm shrink-0 bg-cream">${renderCoverMarkup(b, 'w-full h-full')}</div>
-              <div class="min-w-0">
-                <div class="font-serif text-sm font-bold text-espresso truncate hover:text-terracotta">${escapeHTML(b.title)}</div>
-                <div class="text-[11px] text-walnut truncate">${escapeHTML(b.author || '')}${b.category ? ` · ${escapeHTML(b.category)}` : ''}</div>
-              </div>
-            </button>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-action="start-shortlist" data-id="${b.id}" class="px-2.5 py-1.5 rounded-lg bg-espresso text-white text-[10px] font-semibold">Start →</button>
-              <a href="${playBooksUrl(b.title, b.author)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-cream text-espresso text-[10px] font-semibold">Play ↗</a>
-              <button type="button" data-action="delete-shortlist" data-id="${b.id}" class="px-2 py-1.5 text-walnut/60 hover:text-red-600 text-xs font-bold">✕</button>
-            </div>
-          </div>
-        `).join('');
-        return;
-      }
-
-      container.innerHTML = state.shortlist.map(b => `
-        <div class="bg-white rounded-3xl p-4 shadow-card flex gap-3.5 items-center">
-          <button type="button" data-action="view-shortlist" data-id="${b.id}" class="w-14 h-20 rounded-xl overflow-hidden shadow-cover shrink-0 bg-cream">
-            ${renderCoverMarkup(b, 'w-full h-full')}
-          </button>
-          <div class="flex-1 min-w-0 space-y-2">
-            <div>
-              <button type="button" data-action="view-shortlist" data-id="${b.id}" class="text-left font-serif text-base font-bold text-espresso hover:text-terracotta truncate block w-full">${escapeHTML(b.title)}</button>
-              <p class="text-xs text-walnut truncate">${escapeHTML(b.author || '')}</p>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-action="start-shortlist" data-id="${b.id}" class="px-3 py-1 rounded-xl bg-espresso text-white text-[11px] font-semibold hover:opacity-90 transition">Start Reading →</button>
-              <a href="${playBooksUrl(b.title, b.author)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-xl bg-cream text-espresso text-[11px] font-semibold hover:bg-borderWarm/60 transition">Play Books ↗</a>
-              <button type="button" data-action="delete-shortlist" data-id="${b.id}" class="px-2.5 py-1 rounded-xl text-walnut/70 hover:text-red-600 text-[11px] font-semibold transition">Remove</button>
-            </div>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function renderDiscover() {
-      const readBooks = state.books.filter(b => !b.dnf);
-      document.getElementById('aiStatRead').textContent = readBooks.length;
-      document.getElementById('aiStatFavs').textContent = readBooks.filter(b => b.favorite).length;
-      document.getElementById('aiStatShortlist').textContent = state.shortlist.length;
-      document.getElementById('aiStatPicks').textContent = state.aiPicks.length;
-
-      const grid = document.getElementById('aiPicksGrid');
-      if (!state.aiPicks.length) {
-        grid.className = 'grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3';
-        grid.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 text-center py-8 bg-white rounded-3xl shadow-card text-sm text-walnut/80">Tap <strong>✨ Generate AI Picks</strong> above to get 6 fresh recommendations.</div>`;
-        return;
-      }
-      const isCompact = state.viewMode === 'compact';
-      grid.className = isCompact
-        ? 'flex flex-col divide-y divide-borderWarm/60 bg-white rounded-3xl shadow-card overflow-hidden'
-        : 'grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3';
-
-      if (isCompact) {
-        grid.innerHTML = state.aiPicks.map((p, idx) => `
-          <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-paper/60 transition">
-            <div class="min-w-0 flex-1">
-              <div class="font-serif text-sm font-bold text-espresso truncate">${escapeHTML(p.title)}</div>
-              <div class="text-[11px] text-walnut truncate">${escapeHTML(p.author || '')}${p.category ? ` · ${escapeHTML(p.category)}` : ''}</div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-action="add-pick" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-terracotta text-white text-[10px] font-semibold">+ Shortlist</button>
-              <a href="${playBooksUrl(p.title, p.author)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-cream text-espresso text-[10px] font-semibold">Play ↗</a>
-            </div>
-          </div>
-        `).join('');
-        return;
-      }
-
-      grid.innerHTML = state.aiPicks.map((p, idx) => `
-        <div class="bg-white rounded-3xl p-4 shadow-card flex flex-col justify-between gap-3">
-          <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full bg-cream text-[10px] font-semibold text-walnut mb-2">${escapeHTML(p.category || 'Pick')}</span>
-            <h4 class="font-serif text-lg font-bold text-espresso leading-snug">${escapeHTML(p.title)}</h4>
-            <p class="text-xs text-walnut mb-2">${escapeHTML(p.author || '')}</p>
-            <p class="text-xs text-walnut/85 leading-relaxed">${escapeHTML(p.reason || '')}</p>
-          </div>
-          <div class="flex gap-2 pt-1">
-            <button type="button" data-action="add-pick" data-idx="${idx}" class="flex-1 px-3 py-2 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs font-semibold transition">+ Shortlist</button>
-            <a href="${playBooksUrl(p.title, p.author)}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-cream text-espresso text-xs font-semibold">Play ↗</a>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function renderStats() {
-      const readBooks = state.books.filter(b => !b.dnf);
-      document.getElementById('wrappedYear').textContent = new Date().getFullYear();
-      document.getElementById('wrappedTotalBooks').textContent = readBooks.length;
-      document.getElementById('wrappedFavorites').textContent = readBooks.filter(b => b.favorite).length;
-
-      const rated = readBooks.filter(b => b.rating > 0);
-      document.getElementById('wrappedAvgRating').textContent = rated.length
-        ? (rated.reduce((s, b) => s + Number(b.rating), 0) / rated.length).toFixed(1)
-        : '—';
-
-      // Top Genre
-      const catCounts = {};
-      readBooks.forEach(b => { catCounts[b.category || 'Fiction'] = (catCounts[b.category || 'Fiction'] || 0) + 1; });
-      const sortedCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
-      document.getElementById('wrappedTopGenre').textContent = sortedCats.length ? sortedCats[0][0] : 'Just Getting Started';
-
-      // Top Author
-      const authCounts = {};
-      readBooks.forEach(b => { if (b.author) authCounts[b.author] = (authCounts[b.author] || 0) + 1; });
-      const topAuth = Object.entries(authCounts).sort((a, b) => b[1] - a[1])[0];
-      document.getElementById('statTopAuthor').textContent = topAuth ? topAuth[0] : '—';
-      document.getElementById('statTopAuthorCount').textContent = topAuth ? `${topAuth[1]} book${topAuth[1] > 1 ? 's' : ''} finished` : 'Add books to reveal';
-
-      // Highest Rated Book
-      const topBook = [...rated].sort((a, b) => b.rating - a.rating)[0];
-      document.getElementById('statTopBook').textContent = topBook ? topBook.title : '—';
-      document.getElementById('statTopBookRating').textContent = topBook ? `${Number(topBook.rating).toFixed(1)} ★ rating` : 'No ratings yet';
-
-      // Preferred Format
-      const fmtCounts = {};
-      readBooks.forEach(b => { fmtCounts[b.format || 'Digital'] = (fmtCounts[b.format || 'Digital'] || 0) + 1; });
-      const topFmt = Object.entries(fmtCounts).sort((a, b) => b[1] - a[1])[0];
-      document.getElementById('statTopFormat').textContent = topFmt ? topFmt[0] : '—';
-      document.getElementById('statTopFormatSub').textContent = topFmt ? `${topFmt[1]} of ${readBooks.length} books` : 'Print vs Digital vs Audio';
-
-      // Category Bars
-      const bars = document.getElementById('categoryBars');
-      if (!sortedCats.length) {
-        bars.innerHTML = `<p class="text-xs text-walnut/75">Finish a few books to see your Reading Wrapped category chart.</p>`;
-      } else {
-        const max = sortedCats[0][1];
-        bars.innerHTML = sortedCats.map(([cat, count]) => `
-          <div class="space-y-1">
-            <div class="flex justify-between text-xs font-semibold">
-              <span class="text-espresso">${escapeHTML(cat)}</span>
-              <span class="text-walnut">${count}</span>
-            </div>
-            <div class="h-2.5 rounded-full bg-cream overflow-hidden">
-              <div class="h-full rounded-full bg-gradient-to-r from-terracotta to-[#D97A5C]" style="width: ${Math.round((count / max) * 100)}%"></div>
-            </div>
-          </div>
-        `).join('');
+      if (updated) {
+        persistState();
       }
     }
 
@@ -1137,6 +859,224 @@
       }`;
     }
 
+    function renderLibrary() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const cat = document.getElementById('categoryFilter').value;
+      const sort = document.getElementById('sortSelect').value;
+
+      document.querySelectorAll('.shelf-pill').forEach(btn => {
+        const active = btn.dataset.shelf === activeShelf;
+        btn.className = `shelf-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+          active ? 'bg-espresso text-white shadow-sm' : 'bg-cream text-walnut hover:bg-borderWarm/60'
+        }`;
+      });
+
+      let list = [...state.books];
+      if (activeShelf === 'favorites') list = list.filter(b => b.favorite);
+      else if (activeShelf === 'reread') list = list.filter(b => b.reread);
+      else if (activeShelf === 'quotes') list = list.filter(b => (b.notes || '').trim().length > 0);
+      else if (activeShelf === 'dnf') list = list.filter(b => b.dnf);
+      else list = list.filter(b => !b.dnf);
+
+      if (cat && cat !== 'all') list = list.filter(b => b.category === cat);
+      if (q) {
+        list = list.filter(b =>
+          (b.title || '').toLowerCase().includes(q) ||
+          (b.author || '').toLowerCase().includes(q) ||
+          (b.notes || '').toLowerCase().includes(q)
+        );
+      }
+
+      if (sort === 'rating') list.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+      else if (sort === 'title') list.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      else list.sort((a, b) => ((Number(b.year) || 0) * 100 + (Number(b.month) || 0)) - ((Number(a.year) || 0) * 100 + (Number(a.month) || 0)));
+
+      const grid = document.getElementById('libraryGrid');
+      const empty = document.getElementById('libraryEmpty');
+      if (!list.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      if (state.viewMode === 'compact') {
+        grid.className = 'flex flex-col gap-2';
+        grid.innerHTML = list.map(b => `
+          <button type="button" data-action="view-library" data-id="${b.id}" class="w-full text-left bg-white rounded-2xl p-3 shadow-card hover:shadow-soft transition flex items-center gap-3">
+            <div class="w-10 h-14 rounded-lg overflow-hidden shadow-sm shrink-0 bg-cream">${renderCoverMarkup(b, 'w-full h-full')}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-serif text-sm font-bold text-espresso truncate">${escapeHTML(b.title)}</div>
+              <div class="text-xs text-walnut truncate">${escapeHTML(b.author || '')}${formatFinishDate(b) ? ` · ${escapeHTML(formatFinishDate(b))}` : ''}</div>
+            </div>
+            <div class="text-xs font-bold text-terracotta shrink-0">${b.rating ? `${Number(b.rating).toFixed(1)} ★` : ''}</div>
+          </button>
+        `).join('');
+      } else {
+        grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5';
+        grid.innerHTML = list.map(b => `
+          <button type="button" data-action="view-library" data-id="${b.id}" class="group text-left flex flex-col gap-2">
+            <div class="relative w-full aspect-[2/3] rounded-2xl overflow-hidden shadow-cover bg-cream group-hover:-translate-y-1 transition duration-200">
+              ${renderCoverMarkup(b, 'w-full h-full')}
+              ${b.rating ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-espresso/85 text-white text-[10px] font-bold backdrop-blur-sm">${Number(b.rating).toFixed(1)} ★</span>` : ''}
+            </div>
+            <div class="min-w-0 px-0.5">
+              <div class="font-serif text-sm font-bold text-espresso truncate group-hover:text-terracotta transition">${escapeHTML(b.title)}</div>
+              <div class="text-[11px] text-walnut truncate">${escapeHTML(b.author || '')}</div>
+              ${formatFinishDate(b) ? `<div class="text-[10px] text-walnut/70">${escapeHTML(formatFinishDate(b))}</div>` : ''}
+            </div>
+          </button>
+        `).join('');
+      }
+    }
+
+    function renderReading() {
+      const box = document.getElementById('readingList');
+      const empty = document.getElementById('readingEmpty');
+      if (!state.currentBooks.length) {
+        box.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      box.className = state.viewMode === 'compact' ? 'flex flex-col gap-2.5' : 'grid gap-4 sm:grid-cols-2';
+      box.innerHTML = state.currentBooks.map(b => {
+        const noteCount = Array.isArray(b.readingNotes) ? b.readingNotes.length : 0;
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-card flex gap-3.5 items-start">
+            <button type="button" data-action="view-reading" data-id="${b.id}" class="${state.viewMode === 'compact' ? 'w-12 h-16' : 'w-16 h-24'} rounded-xl overflow-hidden shadow-cover shrink-0 bg-cream">
+              ${renderCoverMarkup(b, 'w-full h-full')}
+            </button>
+            <div class="flex-1 min-w-0 space-y-2">
+              <div>
+                <button type="button" data-action="view-reading" data-id="${b.id}" class="text-left font-serif text-base font-bold text-espresso truncate block w-full hover:text-terracotta">${escapeHTML(b.title)}</button>
+                <p class="text-xs text-walnut truncate">${escapeHTML(b.author || '')}</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <a href="${playBooksUrl(b.title, b.author)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-cream text-espresso text-[11px] font-semibold hover:bg-borderWarm/60 transition">Play Books ↗</a>
+                <button type="button" data-action="open-notes" data-id="${b.id}" class="px-2.5 py-1 rounded-lg bg-paper border border-borderWarm text-espresso text-[11px] font-semibold hover:bg-cream transition">Notes${noteCount ? ` (${noteCount})` : ''}</button>
+                <button type="button" data-action="finish-reading" data-id="${b.id}" class="px-2.5 py-1 rounded-lg bg-terracotta text-white text-[11px] font-semibold hover:bg-terracottaDark transition">✓ Finish</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderShortlist() {
+      const box = document.getElementById('shortlistGrid');
+      const empty = document.getElementById('shortlistEmpty');
+      if (!state.shortlist.length) {
+        box.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      box.className = state.viewMode === 'compact' ? 'flex flex-col gap-2' : 'grid gap-3.5 sm:grid-cols-2';
+      box.innerHTML = state.shortlist.map(b => `
+        <div class="bg-white rounded-2xl p-3.5 shadow-card flex gap-3 items-center">
+          <button type="button" data-action="view-shortlist" data-id="${b.id}" class="${state.viewMode === 'compact' ? 'w-10 h-14' : 'w-14 h-20'} rounded-lg overflow-hidden shadow-sm shrink-0 bg-cream">
+            ${renderCoverMarkup(b, 'w-full h-full')}
+          </button>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div>
+              <button type="button" data-action="view-shortlist" data-id="${b.id}" class="text-left font-serif text-sm font-bold text-espresso truncate block w-full hover:text-terracotta">${escapeHTML(b.title)}</button>
+              <p class="text-[11px] text-walnut truncate">${escapeHTML(b.author || '')}${b.category ? ` · ${escapeHTML(b.category)}` : ''}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-action="start-shortlist" data-id="${b.id}" class="px-2.5 py-1 rounded-lg bg-espresso text-white text-[10px] font-semibold">Start →</button>
+              <a href="${playBooksUrl(b.title, b.author)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-cream text-espresso text-[10px] font-semibold">Play Books ↗</a>
+              <button type="button" data-action="delete-shortlist" data-id="${b.id}" class="px-2 py-1 rounded-lg text-red-600 bg-red-50 text-[10px] font-semibold">Remove</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDiscover() {
+      const readCount = state.books.filter(b => !b.dnf).length;
+      const favCount = state.books.filter(b => b.favorite).length;
+      document.getElementById('aiStatRead').textContent = readCount;
+      document.getElementById('aiStatFavs').textContent = favCount;
+      document.getElementById('aiStatShortlist').textContent = state.shortlist.length;
+      document.getElementById('aiStatPicks').textContent = state.aiPicks.length;
+
+      const grid = document.getElementById('aiPicksGrid');
+      if (!state.aiPicks.length) {
+        grid.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 bg-white rounded-2xl p-6 text-center text-xs text-walnut shadow-card">Tap <strong>✨ Generate AI Picks</strong> above for fresh recommendations tailored to your library.</div>`;
+        return;
+      }
+      grid.className = state.viewMode === 'compact' ? 'flex flex-col gap-2' : 'grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3';
+      grid.innerHTML = state.aiPicks.map((p, i) => `
+        <div class="bg-white rounded-2xl p-4 shadow-card flex flex-col justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-serif text-sm font-bold text-espresso truncate">${escapeHTML(p.title)}</div>
+            <div class="text-[11px] text-walnut truncate">${escapeHTML(p.author || '')}${p.category ? ` · ${escapeHTML(p.category)}` : ''}</div>
+            ${p.reason ? `<p class="text-[11px] text-walnut/85 mt-1.5 line-clamp-2">${escapeHTML(p.reason)}</p>` : ''}
+          </div>
+          <div class="flex gap-1.5 pt-1">
+            <button type="button" data-action="add-pick" data-idx="${i}" class="px-2.5 py-1 rounded-lg bg-terracotta text-white text-[10px] font-semibold">+ Shortlist</button>
+            <a href="${playBooksUrl(p.title, p.author)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-cream text-espresso text-[10px] font-semibold">Play Books ↗</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderStats() {
+      const read = state.books.filter(b => !b.dnf);
+      document.getElementById('wrappedYear').textContent = new Date().getFullYear();
+      document.getElementById('wrappedTotalBooks').textContent = read.length;
+      document.getElementById('wrappedFavorites').textContent = read.filter(b => b.favorite).length;
+
+      const rated = read.filter(b => Number(b.rating) > 0);
+      const avg = rated.length ? (rated.reduce((s, b) => s + Number(b.rating), 0) / rated.length).toFixed(1) : '—';
+      document.getElementById('wrappedAvgRating').textContent = avg === '—' ? '—' : `${avg} ★`;
+
+      const catCounts = {};
+      const authorCounts = {};
+      const formatCounts = {};
+      read.forEach(b => {
+        const c = b.category || 'Nonfiction';
+        catCounts[c] = (catCounts[c] || 0) + 1;
+        if (b.author) authorCounts[b.author] = (authorCounts[b.author] || 0) + 1;
+        const f = b.format || 'Digital';
+        formatCounts[f] = (formatCounts[f] || 0) + 1;
+      });
+
+      const sortedCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+      document.getElementById('wrappedTopGenre').textContent = sortedCats[0]?.[0] || '—';
+
+      const topAuthor = Object.entries(authorCounts).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById('statTopAuthor').textContent = topAuthor ? topAuthor[0] : '—';
+      document.getElementById('statTopAuthorCount').textContent = topAuthor ? `${topAuthor[1]} book${topAuthor[1] > 1 ? 's' : ''} read` : 'Add books to reveal';
+
+      const topBook = [...rated].sort((a, b) => Number(b.rating) - Number(a.rating))[0];
+      document.getElementById('statTopBook').textContent = topBook ? topBook.title : '—';
+      document.getElementById('statTopBookRating').textContent = topBook ? `${Number(topBook.rating).toFixed(1)} ★ · ${topBook.author || ''}` : 'No ratings yet';
+
+      const topFormat = Object.entries(formatCounts).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById('statTopFormat').textContent = topFormat ? topFormat[0] : '—';
+      document.getElementById('statTopFormatSub').textContent = topFormat ? `${topFormat[1]} book${topFormat[1] > 1 ? 's' : ''}` : 'Print vs Digital vs Audio';
+
+      const bars = document.getElementById('categoryBars');
+      if (!sortedCats.length) {
+        bars.innerHTML = `<p class="text-xs text-walnut/80">No finished books yet.</p>`;
+        return;
+      }
+      const max = sortedCats[0][1];
+      bars.innerHTML = sortedCats.map(([name, count]) => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-medium text-espresso">
+            <span>${escapeHTML(name)}</span>
+            <span class="text-walnut">${count}</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-cream overflow-hidden">
+            <div class="h-full rounded-full bg-terracotta" style="width:${Math.round((count / max) * 100)}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
     function renderAll() {
       syncViewToggleUI();
       renderLibrary();
@@ -1144,6 +1084,7 @@
       renderShortlist();
       renderDiscover();
       renderStats();
+      backfillMissingCovers();
     }
 
     // =========================================================================
@@ -1670,8 +1611,51 @@
       reader.readAsText(file);
     });
 
+    // Swipe Left / Right Tab Navigation
+    const TAB_ORDER = ['library', 'reading', 'shortlist', 'discover', 'stats'];
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeTracking = false;
+
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      // Ignore swipes inside open modals, inputs, sliders, or horizontally scrollable strips
+      const ignoreEl = e.target.closest('input, textarea, select, .overflow-x-auto, #bookModal, #bookInfoModal, #readingNotesModal');
+      if (ignoreEl) {
+        swipeTracking = false;
+        return;
+      }
+      swipeStartX = e.touches[0].clientX;
+      swipeStartY = e.touches[0].clientY;
+      swipeTracking = true;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (!swipeTracking) return;
+      swipeTracking = false;
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - swipeStartX;
+      const dy = touch.clientY - swipeStartY;
+
+      // Require a deliberate horizontal swipe (> 65px) and mostly horizontal movement
+      if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+
+      const currentIdx = TAB_ORDER.indexOf(activeTab);
+      if (currentIdx === -1) return;
+
+      if (dx < 0 && currentIdx < TAB_ORDER.length - 1) {
+        switchTab(TAB_ORDER[currentIdx + 1]); // Swipe left -> next tab
+      } else if (dx > 0 && currentIdx > 0) {
+        switchTab(TAB_ORDER[currentIdx - 1]); // Swipe right -> previous tab
+      }
+    }, { passive: true });
+
     loadState();
-    switchTab('library');
+    const savedTab = (() => {
+      try { return localStorage.getItem(TAB_STORAGE_KEY); } catch { return null; }
+    })();
+    const validTabs = ['library', 'reading', 'shortlist', 'discover', 'stats'];
+    switchTab(validTabs.includes(savedTab) ? savedTab : 'library');
     initFirebaseSync();
   </script>
 </body>
