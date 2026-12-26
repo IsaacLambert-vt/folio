@@ -1675,6 +1675,72 @@
       resetSwipeTransform(getActiveTabEl());
     }, { passive: true });
 
+    // Expose helpers for inline onclick attributes
+    window.openBookModal = openBookModal;
+    window.switchTab = switchTab;
+
+    // Header buttons & global Grid/List toggle
+    document.getElementById('headerAddBtn')?.addEventListener('click', () => openBookModal({ status: 'read' }));
+    document.getElementById('viewGridBtn')?.addEventListener('click', () => {
+      state.viewMode = 'grid';
+      persistState();
+    });
+    document.getElementById('viewListBtn')?.addEventListener('click', () => {
+      state.viewMode = 'compact';
+      persistState();
+    });
+
+    // Desktop & Mobile navigation tabs
+    document.querySelectorAll('.nav-tab-desktop, .nav-tab-mobile').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Library search, filters, sort & shelf pills
+    document.getElementById('searchInput')?.addEventListener('input', renderLibrary);
+    document.getElementById('categoryFilter')?.addEventListener('change', renderLibrary);
+    document.getElementById('sortSelect')?.addEventListener('change', renderLibrary);
+    document.querySelectorAll('.shelf-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeShelf = btn.dataset.shelf;
+        renderLibrary();
+      });
+    });
+
+    // Export / Import JSON backup
+    document.getElementById('exportDataBtn')?.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `folio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup exported');
+    });
+
+    document.getElementById('importDataInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          state = {
+            books: Array.isArray(parsed.books) ? parsed.books : [],
+            currentBooks: Array.isArray(parsed.currentBooks) ? parsed.currentBooks : [],
+            shortlist: Array.isArray(parsed.shortlist) ? parsed.shortlist : [],
+            aiPicks: Array.isArray(parsed.aiPicks) ? parsed.aiPicks : [],
+            viewMode: parsed.viewMode === 'compact' ? 'compact' : 'grid',
+          };
+          persistState();
+          showToast('Backup imported!');
+        } catch {
+          showToast('Invalid JSON backup file');
+        }
+      };
+      reader.readAsText(file);
+    });
+
     loadState();
     const savedTab = (() => {
       try { return localStorage.getItem(TAB_STORAGE_KEY); } catch { return null; }
