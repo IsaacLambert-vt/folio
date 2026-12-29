@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -49,6 +49,20 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .modal-sheet {
       animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: max-height 0.25s cubic-bezier(0.22, 1, 0.36, 1), height 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease-out;
+    }
+    .modal-sheet.is-expanded {
+      max-height: 98vh !important;
+      height: 98vh;
+      border-radius: 1.25rem 1.25rem 0 0;
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    body.modal-open {
+      overflow: hidden;
+      touch-action: none;
     }
     @keyframes sheetUp {
       from { transform: translateY(28px); opacity: 0; }
@@ -311,8 +325,10 @@
 
   <!-- BOOK DETAILS MODAL -->
   <div id="bookInfoModal" class="hidden fixed inset-0 z-50 bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="modal-sheet bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
-      <div class="w-10 h-1 rounded-full bg-borderWarm mx-auto sm:hidden"></div>
+    <div class="modal-sheet bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[85vh] overflow-y-auto p-5 space-y-4">
+      <div class="sheet-handle py-2 -mt-2 cursor-grab sm:hidden flex justify-center touch-none">
+        <div class="w-12 h-1.5 rounded-full bg-borderWarm"></div>
+      </div>
       <div class="flex items-start justify-between gap-3">
         <h3 id="biTitle" class="font-serif text-xl font-bold text-espresso leading-snug break-words flex-1 min-w-0">Book Details</h3>
         <button type="button" onclick="closeModal('bookInfoModal')" class="w-8 h-8 rounded-full bg-cream text-espresso flex items-center justify-center shrink-0">✕</button>
@@ -324,8 +340,10 @@
 
   <!-- ADD / EDIT BOOK MODAL -->
   <div id="bookModal" class="hidden fixed inset-0 z-50 bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="modal-sheet bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
-      <div class="w-10 h-1 rounded-full bg-borderWarm mx-auto sm:hidden"></div>
+    <div class="modal-sheet bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] overflow-y-auto p-5 space-y-4">
+      <div class="sheet-handle py-2 -mt-2 cursor-grab sm:hidden flex justify-center touch-none">
+        <div class="w-12 h-1.5 rounded-full bg-borderWarm"></div>
+      </div>
       <div class="flex items-center justify-between gap-3">
         <h3 id="bookModalTitle" class="font-serif text-xl font-bold text-espresso">Add Book</h3>
         <button type="button" onclick="closeModal('bookModal')" class="w-8 h-8 rounded-full bg-cream text-espresso flex items-center justify-center shrink-0">✕</button>
@@ -447,8 +465,10 @@
 
   <!-- READING NOTES MODAL -->
   <div id="notesModal" class="hidden fixed inset-0 z-50 bg-espresso/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[85vh] overflow-y-auto p-5 space-y-4">
-      <div class="w-10 h-1 rounded-full bg-borderWarm mx-auto sm:hidden"></div>
+    <div class="modal-sheet bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[82vh] overflow-y-auto p-5 space-y-4">
+      <div class="sheet-handle py-2 -mt-2 cursor-grab sm:hidden flex justify-center touch-none">
+        <div class="w-12 h-1.5 rounded-full bg-borderWarm"></div>
+      </div>
       <div class="flex items-center justify-between gap-2">
         <h3 id="notesModalTitle" class="font-serif text-lg font-bold text-espresso leading-snug break-words min-w-0">Reading Notes</h3>
         <button type="button" onclick="closeModal('notesModal')" class="w-8 h-8 rounded-full bg-cream text-espresso flex items-center justify-center shrink-0">✕</button>
@@ -871,10 +891,22 @@
 
     // Modals
     function openModal(id) {
-      document.getElementById(id).classList.remove('hidden');
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      const sheet = modal.querySelector('.modal-sheet');
+      if (sheet) {
+        sheet.classList.remove('is-expanded');
+        sheet.style.transform = '';
+      }
+      modal.classList.remove('hidden');
+      document.body.classList.add('modal-open');
     }
     window.closeModal = function(id) {
-      document.getElementById(id).classList.add('hidden');
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      const anyOpen = ['bookInfoModal', 'bookModal', 'notesModal'].some(mid => !document.getElementById(mid)?.classList.contains('hidden'));
+      if (!anyOpen) document.body.classList.remove('modal-open');
     };
 
     function syncRatingUI() {
@@ -951,43 +983,90 @@
 
     // Open Library Search Helper
     async function searchOpenLibrary(query, containerEl, onPickAction) {
-      if (!query.trim()) return;
+      const cleaned = (query || '').trim();
+      if (!cleaned) {
+        containerEl.innerHTML = '<p class="text-xs text-walnut py-2">Type a title or author to search.</p>';
+        return;
+      }
       containerEl.innerHTML = '<p class="text-xs text-walnut py-2">Searching Open Library…</p>';
       try {
-        const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=6`);
+        const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(cleaned)}&limit=8&fields=title,author_name,cover_i,number_of_pages_median,first_publish_year`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
-        const docs = json.docs || [];
+        const docs = Array.isArray(json.docs) ? json.docs.filter(d => d && d.title) : [];
         if (!docs.length) {
-          containerEl.innerHTML = '<p class="text-xs text-walnut py-2">No results found.</p>';
+          containerEl.innerHTML = '<p class="text-xs text-walnut py-2">No results found. Try a shorter title or author name.</p>';
           return;
         }
         window._olResults = docs;
         containerEl.innerHTML = docs.map((d, i) => {
           const cover = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-S.jpg` : '';
+          const author = Array.isArray(d.author_name) ? d.author_name[0] : '';
+          const year = d.first_publish_year ? ` · ${d.first_publish_year}` : '';
           return `
             <div class="flex items-center gap-3 p-2 rounded-xl bg-paper hover:bg-cream transition">
               <div class="w-9 h-12 rounded bg-cream overflow-hidden shrink-0">
-                ${cover ? `<img src="${cover}" class="w-full h-full object-cover" />` : ''}
+                ${cover ? `<img src="${cover}" alt="" class="w-full h-full object-cover" onerror="this.remove()" />` : ''}
               </div>
               <div class="flex-1 min-w-0">
                 <p class="text-xs font-bold text-espresso leading-snug break-words">${escapeHTML(d.title)}</p>
-                <p class="text-[11px] text-walnut leading-snug break-words">${escapeHTML((d.author_name && d.author_name[0]) || '')}</p>
+                <p class="text-[11px] text-walnut leading-snug break-words">${escapeHTML(author)}${escapeHTML(year)}</p>
               </div>
-              <button type="button" data-action="${onPickAction}" data-idx="${i}" class="px-2.5 py-1.5 rounded-lg bg-espresso text-white text-[10px] font-semibold shrink-0">Select</button>
+              <button type="button" data-action="${onPickAction}" data-idx="${i}" class="px-2.5 py-1.5 rounded-lg bg-espresso text-white text-[10px] font-semibold shrink-0 active:scale-95 transition">Select</button>
             </div>
           `;
         }).join('');
-      } catch {
-        containerEl.innerHTML = '<p class="text-xs text-red-600 py-2">Search failed. Please try again.</p>';
+      } catch (err) {
+        console.error('Open Library search error:', err);
+        containerEl.innerHTML = '<p class="text-xs text-red-600 py-2">Search could not reach Open Library. Check your connection and try again.</p>';
       }
     }
+    // Backdrop dismiss + Sheet swipe-up (enlarge) / swipe-down (close)
+    ['bookInfoModal', 'bookModal', 'notesModal'].forEach(id => {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal(id);
+      });
 
-    // Event Listeners
-    document.getElementById('viewGridBtn').addEventListener('click', () => { state.viewMode = 'grid'; syncViewToggleUI(); renderAll(); saveState(); });
-    document.getElementById('viewListBtn').addEventListener('click', () => { state.viewMode = 'compact'; syncViewToggleUI(); renderAll(); saveState(); });
+      const sheet = modal.querySelector('.modal-sheet');
+      const handle = modal.querySelector('.sheet-handle');
+      if (!sheet || !handle) return;
 
-    document.querySelectorAll('.nav-tab, .mobile-nav-tab').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      let startY = 0;
+      let deltaY = 0;
+      let dragging = false;
+
+      handle.addEventListener('touchstart', (e) => {
+        startY = e.touches[0].clientY;
+        deltaY = 0;
+        dragging = true;
+        sheet.style.transition = 'none';
+      }, { passive: true });
+
+      handle.addEventListener('touchmove', (e) => {
+        if (!dragging) return;
+        deltaY = e.touches[0].clientY - startY;
+        if (deltaY > 0) {
+          sheet.style.transform = `translateY(${deltaY}px)`;
+        }
+      }, { passive: true });
+
+      handle.addEventListener('touchend', () => {
+        if (!dragging) return;
+        dragging = false;
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+        if (deltaY < -40) {
+          sheet.classList.add('is-expanded');
+        } else if (deltaY > 90) {
+          if (sheet.classList.contains('is-expanded')) {
+            sheet.classList.remove('is-expanded');
+          } else {
+            closeModal(id);
+          }
+        }
+      }, { passive: true });
     });
 
     document.getElementById('searchInput').addEventListener('input', renderLibrary);
@@ -1226,7 +1305,8 @@
     let touchStartX = 0, touchStartY = 0, touchDeltaX = 0, isSwiping = false, lockAxis = null;
 
     swipeArea.addEventListener('touchstart', (e) => {
-      if (e.target.closest('input, textarea, select, button, .overflow-x-auto')) return;
+      if (document.body.classList.contains('modal-open')) return;
+      if (e.target.closest('input, textarea, select, button, a, label, .overflow-x-auto')) return;
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
       touchDeltaX = 0;
