@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -63,10 +63,6 @@
     body.modal-open {
       overflow: hidden;
       touch-action: none;
-    }
-    @keyframes sheetUp {
-      from { transform: translateY(28px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
     }
     .tab-panel {
       will-change: transform;
@@ -1073,6 +1069,25 @@
     document.getElementById('categoryFilter').addEventListener('change', renderLibrary);
     document.getElementById('sortSelect').addEventListener('change', renderLibrary);
 
+    document.querySelectorAll('.nav-tab, .mobile-nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.tab) switchTab(btn.dataset.tab);
+      });
+    });
+
+    document.getElementById('viewGridBtn').addEventListener('click', () => {
+      state.viewMode = 'grid';
+      syncViewToggleUI();
+      renderAll();
+      saveState();
+    });
+    document.getElementById('viewListBtn').addEventListener('click', () => {
+      state.viewMode = 'compact';
+      syncViewToggleUI();
+      renderAll();
+      saveState();
+    });
+
     document.querySelectorAll('.shelf-pill').forEach(p => {
       p.addEventListener('click', () => { activeShelf = p.dataset.shelf; renderLibrary(); });
     });
@@ -1192,13 +1207,6 @@
       reader.readAsText(file);
     });
 
-    // Backdrop dismiss for modals
-    ['bookInfoModal', 'bookModal', 'notesModal'].forEach(id => {
-      document.getElementById(id).addEventListener('click', (e) => {
-        if (e.target.id === id) closeModal(id);
-      });
-    });
-
     // Delegated Clicks
     document.body.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-action]');
@@ -1306,7 +1314,7 @@
 
     swipeArea.addEventListener('touchstart', (e) => {
       if (document.body.classList.contains('modal-open')) return;
-      if (e.target.closest('input, textarea, select, button, a, label, .overflow-x-auto')) return;
+      if (e.target.closest('input, textarea, select, .overflow-x-auto')) return;
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
       touchDeltaX = 0;
